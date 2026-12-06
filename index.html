@@ -1268,6 +1268,11 @@
                 }
             }
         });
+
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+            const translation = t(element.getAttribute('data-i18n-placeholder'));
+            if (translation) element.placeholder = translation;
+        });
         
         const searchInput = document.getElementById('searchInput');
         if (searchInput) searchInput.placeholder = t('search_placeholder');
@@ -5113,12 +5118,9 @@ body.dockbar-hidden .console-running-apps:not(:empty) {
     height: 9px;
 }
 
-/* El botón de Aura pasa a la derecha en modo consola para no chocar con Home. */
+/* En modo consola no se muestra el botón de Aura: solo los avisos,
+   que se pueden cerrar y no ocupan espacio permanente. */
 body.dockbar-hidden .aura-floating {
-    display: none !important;
-}
-
-body.dockbar-hidden .aura-toast-stack {
     display: none !important;
 }
 
@@ -5374,6 +5376,379 @@ body.dockbar-hidden:not(.show-console-titlebar) .app-titlebar {
 }
 
 
+
+/* ========== PERFIL DE USUARIO ========== */
+.profile-button {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(145deg, #2a3140, #151922);
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+        0 2px 8px rgba(0, 0, 0, 0.48),
+        0 0 10px rgba(0, 183, 195, 0.12);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.profile-button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.02) 48%, transparent 70%);
+    pointer-events: none;
+}
+
+.profile-button:hover {
+    transform: scale(1.05);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+        0 3px 12px rgba(0, 0, 0, 0.55),
+        0 0 16px rgba(0, 183, 195, 0.24);
+}
+
+.profile-button.focused {
+    outline: 2px solid #00b7c3;
+    outline-offset: 2px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 0 0 4px rgba(0, 183, 195, 0.22),
+        0 0 16px rgba(0, 183, 195, 0.3);
+}
+
+.profile-button img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    display: block;
+}
+
+.profile-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(5px);
+    padding: 18px;
+    box-sizing: border-box;
+}
+
+.profile-overlay.active {
+    display: flex;
+}
+
+.profile-modal {
+    position: relative;
+    width: min(760px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, #171b2a, #10131d);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 22px;
+    padding: 26px;
+    color: #eee;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, 0.65);
+    box-sizing: border-box;
+}
+
+.profile-modal h2 {
+    margin: 0 0 18px;
+    font-size: 24px;
+    background: linear-gradient(45deg, #00b7c3, #7c9cff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.profile-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: #e81123;
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+
+.profile-close:hover {
+    background: #ff3b30;
+}
+
+.profile-top {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.profile-avatar-large {
+    width: 96px;
+    height: 96px;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 2px solid rgba(0, 183, 195, 0.5);
+    background: #0c0f18;
+    flex: 0 0 96px;
+}
+
+.profile-avatar-large img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+}
+
+.profile-identity {
+    flex: 1;
+    min-width: 220px;
+}
+
+.profile-label {
+    display: block;
+    font-size: 12px;
+    color: #9ab;
+    margin-bottom: 5px;
+}
+
+.profile-name-input {
+    width: 100%;
+    max-width: 360px;
+    background: #0d111b;
+    border: 1px solid #334;
+    color: #fff;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 15px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.profile-name-input:focus {
+    border-color: #00b7c3;
+}
+
+.profile-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.profile-action {
+    background: #2a3042;
+    color: #e8eefc;
+    border: 1px solid #3c465e;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.profile-action:hover {
+    background: #37405a;
+}
+
+.profile-action.aura {
+    background: #005a8d;
+    border-color: #00b7c3;
+}
+
+.profile-action.neuro {
+    background: #124a7a;
+    border-color: #3f8fd6;
+}
+
+.profile-section {
+    margin-top: 22px;
+}
+
+.profile-section-title {
+    color: #9ab;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+}
+
+.profile-icon-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.profile-icon-choice {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    background: #0c0f18;
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.profile-icon-choice img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+}
+
+.profile-icon-choice.selected {
+    border-color: #00b7c3;
+    box-shadow: 0 0 0 3px rgba(0, 183, 195, 0.18);
+}
+
+.profile-upload {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: #202636;
+    border: 1px solid #3b465e;
+    color: #cfe0f5;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.profile-image-input {
+    display: none;
+}
+
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.profile-stat {
+    background: #0d111b;
+    border: 1px solid #263047;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.profile-stat strong {
+    display: block;
+    color: #fff;
+    font-size: 19px;
+    margin-bottom: 4px;
+}
+
+.profile-stat span {
+    color: #8fa0b8;
+    font-size: 12px;
+}
+
+.profile-level-bar {
+    height: 10px;
+    border-radius: 20px;
+    background: #242b3d;
+    overflow: hidden;
+    margin-top: 14px;
+}
+
+.profile-level-bar > div {
+    height: 100%;
+    width: 0;
+    border-radius: 20px;
+    background: linear-gradient(90deg, #00b7c3, #7c9cff);
+    transition: width 0.4s ease;
+}
+
+.profile-level-text {
+    color: #9ab;
+    font-size: 12px;
+    margin-top: 7px;
+}
+
+.profile-achievements {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+}
+
+.profile-achievement {
+    background: #0d111b;
+    border: 1px solid #263047;
+    border-radius: 12px;
+    padding: 11px 12px;
+    color: #7d8ba3;
+    font-size: 12px;
+}
+
+.profile-achievement.unlocked {
+    border-color: rgba(0, 183, 195, 0.55);
+    color: #dff7ff;
+    background: rgba(0, 90, 141, 0.22);
+}
+
+.profile-achievement strong {
+    display: block;
+    font-size: 13px;
+    color: #fff;
+    margin-bottom: 3px;
+}
+
+.profile-changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profile-change {
+    background: #0d111b;
+    border: 1px solid #263047;
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12px;
+    color: #cfe0f5;
+}
+
+.profile-change.positive { border-color: #2f9e5f; color: #9ff0bd; }
+.profile-change.negative { border-color: #b04747; color: #ffb3b3; }
+.profile-change.neutral { color: #9ab; }
+
+.profile-footer {
+    margin-top: 24px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.profile-footer .profile-action {
+    background: #0078d4;
+    border-color: #2b9cff;
+}
+
+@media (max-width: 640px) {
+    .profile-modal { padding: 18px; border-radius: 16px; }
+    .profile-avatar-large { width: 76px; height: 76px; flex-basis: 76px; }
+    .profile-icon-choice { width: 46px; height: 46px; }
+}
+
 </style>
 </head>
 <body>
@@ -5495,11 +5870,6 @@ body.dockbar-hidden:not(.show-console-titlebar) .app-titlebar {
     <div class="menu-item" data-category="rts">
         <svg viewBox="0 0 24 24"><path d="M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16" /></svg>
         <span data-i18n="menu_strategy">Strategy</span>
-    </div>
-    <!-- NUEVO: NeuroScreening en el menú -->
-    <div class="menu-item" data-category="neuro">
-        <svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V13L15.03,15.03L15.97,13.56L12.5,11.9V7H11Z" /></svg>
-        <span data-i18n="menu_neuro">NeuroScreening</span>
     </div>
     <div class="menu-item" data-category="uninstall">
         <svg viewBox="0 0 24 24"><path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" /></svg>
@@ -5930,6 +6300,58 @@ body.dockbar-hidden:not(.show-console-titlebar) .app-titlebar {
                         </div>
                     </div>
 
+                    <div class="settings-option">
+                        <div class="settings-option-text">
+                            <div class="settings-label" data-i18n="settings_aura_recommendations">Recomendaciones</div>
+                            <span class="settings-description" data-i18n="settings_aura_recommendations_desc">Aura propone juegos, pausas y sesiones según tu perfil cognitivo.</span>
+                        </div>
+                        <div class="settings-control">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="auraRecommendations" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-option">
+                        <div class="settings-option-text">
+                            <div class="settings-label" data-i18n="settings_aura_guides">Guías y ayuda</div>
+                            <span class="settings-description" data-i18n="settings_aura_guides_desc">Consejos para moverte por WineBOX y aprovechar el modo consola.</span>
+                        </div>
+                        <div class="settings-control">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="auraGuides" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-option">
+                        <div class="settings-option-text">
+                            <div class="settings-label" data-i18n="settings_aura_followups">Seguimiento</div>
+                            <span class="settings-description" data-i18n="settings_aura_followups_desc">Aura te avisa cuando hay un informe nuevo o cuando toca revisar tu progreso.</span>
+                        </div>
+                        <div class="settings-control">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="auraFollowups" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-option">
+                        <div class="settings-option-text">
+                            <div class="settings-label" data-i18n="settings_aura_celebrations">Felicitaciones</div>
+                            <span class="settings-description" data-i18n="settings_aura_celebrations_desc">Aura celebra tus logros y constancia durante el juego.</span>
+                        </div>
+                        <div class="settings-control">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="auraCelebrations" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
                     <div class="settings-aura-preview">
                         <strong data-i18n="settings_aura_preview_title">Así se verá un mensaje</strong>
                         <div id="auraPreviewText" style="margin-top:6px;" data-i18n="settings_aura_preview_text">Aura te avisará aquí cuando convenga acortar una sesión o cambiar de juego.</div>
@@ -5971,6 +6393,57 @@ body.dockbar-hidden:not(.show-console-titlebar) .app-titlebar {
     <div class="shutdown-confirm-buttons">
         <button class="action-button shutdown-button" id="confirmShutdown">Shutdown</button>
         <button class="action-button" id="cancelShutdown">Cancel</button>
+    </div>
+</div>
+
+
+<!-- Ventana de perfil de usuario -->
+<div class="profile-overlay" id="profileWindow">
+    <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+        <button class="profile-close" id="profileClose" type="button" aria-label="Cerrar">×</button>
+        <h2 id="profileTitle" data-i18n="profile_title">Perfil</h2>
+
+        <div class="profile-top">
+            <div class="profile-avatar-large">
+                <img id="profileAvatarPreview" alt="">
+            </div>
+            <div class="profile-identity">
+                <label class="profile-label" for="profileName" data-i18n="profile_name">Nombre</label>
+                <input class="profile-name-input" id="profileName" type="text" maxlength="32" data-i18n-placeholder="profile_name_placeholder" placeholder="Tu nombre">
+                <div class="profile-actions">
+                    <button class="profile-action aura" id="profileOpenAura" type="button" data-i18n="profile_aura">Abrir Aura</button>
+                    <button class="profile-action neuro" id="profileOpenNeuro" type="button" data-i18n="profile_neuro">Abrir NeuroScreening</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-section">
+            <div class="profile-section-title" data-i18n="profile_icon">Icono de perfil</div>
+            <div class="profile-icon-grid" id="profileIconGrid"></div>
+            <label class="profile-upload" for="profileImageUpload" data-i18n="profile_custom_icon">Elegir una imagen local</label>
+            <input class="profile-image-input" id="profileImageUpload" type="file" accept="image/*">
+        </div>
+
+        <div class="profile-section">
+            <div class="profile-section-title" data-i18n="profile_progress">Progreso</div>
+            <div class="profile-stats" id="profileStats"></div>
+            <div class="profile-level-bar"><div id="profileLevelFill"></div></div>
+            <div class="profile-level-text" id="profileLevelText"></div>
+        </div>
+
+        <div class="profile-section">
+            <div class="profile-section-title" data-i18n="profile_achievements">Logros</div>
+            <div class="profile-achievements" id="profileAchievements"></div>
+        </div>
+
+        <div class="profile-section">
+            <div class="profile-section-title" data-i18n="profile_changes">Cambios logrados</div>
+            <div class="profile-changes" id="profileChanges"></div>
+        </div>
+
+        <div class="profile-footer">
+            <button class="profile-action" id="profileSave" type="button" data-i18n="profile_save">Guardar perfil</button>
+        </div>
     </div>
 </div>
 
@@ -6137,6 +6610,9 @@ body.dockbar-hidden:not(.show-console-titlebar) .app-titlebar {
                 <div class="battery-percentage" id="batteryPercentage">--%</div>
             </div>
             <div class="header-time" id="headerTime">00:00</div>
+            <button class="profile-button" id="profileButton" type="button" title="Perfil" aria-label="Perfil">
+                <img id="profileHeaderIcon" alt="">
+            </button>
         </div>
     </div>
 </header>
@@ -6190,6 +6666,7 @@ let appData = [];
 let currentCategory = 'all';
 let keyboardEnabled = true;
 let isModalOpen = false;
+let isProfileOpen = false;
 let isMenuOpen = false;
 let isSearchActive = false;
 let currentFocusArea = 'recent';
@@ -7223,6 +7700,10 @@ function getSettingsFormValues() {
         language: valueOf('languageSelect', 'auto'),
         auraEnabled: checkedOf('auraEnabled', true),
         auraGreeting: checkedOf('auraGreeting', true),
+        auraRecommendations: checkedOf('auraRecommendations', true),
+        auraGuides: checkedOf('auraGuides', true),
+        auraFollowups: checkedOf('auraFollowups', true),
+        auraCelebrations: checkedOf('auraCelebrations', true),
         dockbarAutohide: checkedOf('dockbarAutohide', false),
         dockbarHidden: checkedOf('dockbarHidden', true),
         dockbarMultitask: checkedOf('dockbarMultitask', true),
@@ -7297,6 +7778,10 @@ function resetSettings() {
         language: 'auto',
         auraEnabled: true,
         auraGreeting: true,
+        auraRecommendations: true,
+        auraGuides: true,
+        auraFollowups: true,
+        auraCelebrations: true,
         dockbarAutohide: false,
         dockbarHidden: true,
         dockbarMultitask: true,
@@ -7329,6 +7814,10 @@ function resetSettings() {
     setChecked('showStartup', defaultSettings.showStartup);
     setChecked('auraEnabled', defaultSettings.auraEnabled);
     setChecked('auraGreeting', defaultSettings.auraGreeting);
+    setChecked('auraRecommendations', defaultSettings.auraRecommendations);
+    setChecked('auraGuides', defaultSettings.auraGuides);
+    setChecked('auraFollowups', defaultSettings.auraFollowups);
+    setChecked('auraCelebrations', defaultSettings.auraCelebrations);
     setChecked('dockbarAutohide', defaultSettings.dockbarAutohide);
     setChecked('dockbarHidden', defaultSettings.dockbarHidden);
     setChecked('dockbarMultitask', defaultSettings.dockbarMultitask);
@@ -7383,6 +7872,10 @@ function loadSettings() {
         setChecked('showStartup', settings.showStartup !== false);
         setChecked('auraEnabled', settings.auraEnabled !== false);
         setChecked('auraGreeting', settings.auraGreeting !== false);
+        setChecked('auraRecommendations', settings.auraRecommendations !== false);
+        setChecked('auraGuides', settings.auraGuides !== false);
+        setChecked('auraFollowups', settings.auraFollowups !== false);
+        setChecked('auraCelebrations', settings.auraCelebrations !== false);
         setChecked('dockbarAutohide', settings.dockbarAutohide === true);
         setChecked('dockbarHidden', settings.dockbarHidden !== false);
         setChecked('dockbarMultitask', settings.dockbarMultitask !== false);
@@ -7546,6 +8039,11 @@ function initSettings() {
 function handleCategorySelection(category) {
     if (category === 'settings') {
         showSettings();
+        return;
+    }
+
+    if (category === 'aura') {
+        openAuraApp();
         return;
     }
     
@@ -8098,7 +8596,7 @@ function handleEnd() {
         currentCategoryIndex = categoryButtons.length - 1;
         updateSelection();
     } else if (currentFocusArea === 'header') {
-        currentHeaderIndex = 2;
+        currentHeaderIndex = 3;
         updateSelection();
     } else {
         window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
@@ -8252,6 +8750,8 @@ function handleEnter() {
             // Antes solo funcionaba si el botón tenía foco nativo; con mando
             // el foco es visual (.focused), así que se activa directamente.
             toggleFullscreen();
+        } else if (currentHeaderIndex === 3) {
+            openProfileWindow();
         }
     }
     else if (currentFocusArea === 'recent' && currentRecentIndex >= 0 && currentRecentIndex < recentApps.length) {
@@ -8506,7 +9006,7 @@ function updateSelection() {
     const categoryButtons = document.querySelectorAll('.category-button');
     const appCards = document.querySelectorAll('.app-card');
     const menuItems = document.querySelectorAll('#sideMenu .menu-item, #sideMenu .running-app-item');
-    const headerElements = document.querySelectorAll('.logo-container, .search-container, .fullscreen-toggle');
+    const headerElements = document.querySelectorAll('.logo-container, .search-container, .fullscreen-toggle, .profile-button');
     
     recentAppElements.forEach(el => el.classList.remove('selected'));
     categoryButtons.forEach(el => el.classList.remove('selected'));
@@ -8976,6 +9476,9 @@ function launchAppDirectly(app) {
 // "ahora": el siguiente análisis vuelve a empezar en 0 y no arrastra sesiones
 // viejas (que producían falsos positivos).
 const NEURO_WINDOW_KEY = 'winebox_neuro_window_start';
+const NEURO_RESET_KEY = 'winebox_neuro_reset_v2';
+// Evita contar horas de sueño o pestañas suspendidas como tiempo de juego.
+const MAX_TRACKING_TICK_SECONDS = 180;
 
 function getNeuroEntryTimestamp(entry) {
     if (!entry) return 0;
@@ -9047,16 +9550,31 @@ function getNeuroWindowUsage() {
 // el próximo análisis debe empezar donde terminó el anterior, no arrastrar
 // todo el historial.
 function initializeNeuroWindow() {
+    // Crear el acumulado de por vida antes de limpiar los contadores.
+    getLifetimeStats();
+
+    // Migración única: limpia contadores históricos inflados y arranca un
+    // período nuevo. Los informes anteriores se conservan; el conteo no.
+    if (localStorage.getItem(NEURO_RESET_KEY) !== '1') {
+        setSafeJSON('winebox_neuro_usage', []);
+        setNeuroWindowStart(new Date());
+        localStorage.setItem(NEURO_RESET_KEY, '1');
+        console.log('🧹 Conteo de NeuroScreening reiniciado a 0 (migración única)');
+        return;
+    }
+
     if (getNeuroWindowStart()) return;
     const evaluations = getSafeJSON('winebox_neuro_evaluations', []);
-    if (!Array.isArray(evaluations) || evaluations.length === 0) return;
-
-    const latest = evaluations[0] || {};
-    const candidate = latest.fecha || (latest.periodo && latest.periodo.hasta);
-    if (candidate && Number.isFinite(Date.parse(candidate))) {
-        setNeuroWindowStart(candidate);
-        console.log('🔁 Período de análisis inicializado desde la última evaluación:', candidate);
+    if (Array.isArray(evaluations) && evaluations.length > 0) {
+        const latest = evaluations[0] || {};
+        const candidate = latest.fecha || (latest.periodo && latest.periodo.hasta);
+        if (candidate && Number.isFinite(Date.parse(candidate))) {
+            setNeuroWindowStart(candidate);
+            console.log('🔁 Período de análisis inicializado desde la última evaluación:', candidate);
+            return;
+        }
     }
+    setNeuroWindowStart(new Date());
 }
 
 function getNeuroPeriodLabel() {
@@ -9116,7 +9634,9 @@ function startTracking(app) {
     trackingInterval = setInterval(() => {
         if (!currentTrackingApp || !currentTrackingStart) return;
         const elapsed = Math.floor((Date.now() - currentTrackingStart) / 1000);
-        const delta = elapsed - currentTrackingSavedSeconds;
+        // Si el equipo durmió o la pestaña estuvo suspendida, no sumar ese
+        // hueco gigante como si se hubiera jugado.
+        const delta = Math.min(elapsed - currentTrackingSavedSeconds, MAX_TRACKING_TICK_SECONDS);
         if (delta < 5) return;
 
         saveTrackingData(currentTrackingApp, delta, {
@@ -9141,7 +9661,7 @@ function stopTracking(options) {
     const silent = !!(options && options.silent);
     const finishedApp = currentTrackingApp;
     const elapsed = currentTrackingStart ? Math.floor((Date.now() - currentTrackingStart) / 1000) : 0;
-    const delta = Math.max(0, elapsed - currentTrackingSavedSeconds);
+    const delta = Math.min(Math.max(0, elapsed - currentTrackingSavedSeconds), 30 * 60);
     const finishedSessionId = currentTrackingSessionId;
     const finishedSessionStart = currentTrackingSessionStart;
 
@@ -9175,7 +9695,7 @@ function stopTracking(options) {
 function flushTrackingProgress() {
     if (!currentTrackingApp || !currentTrackingStart) return;
     const elapsed = Math.floor((Date.now() - currentTrackingStart) / 1000);
-    const delta = elapsed - currentTrackingSavedSeconds;
+    const delta = Math.min(elapsed - currentTrackingSavedSeconds, 5 * 60);
     if (delta < 1) return;
     saveTrackingData(currentTrackingApp, delta, {
         sessionId: currentTrackingSessionId,
@@ -9187,6 +9707,10 @@ function flushTrackingProgress() {
 
 function saveTrackingData(app, duration, meta) {
     if (!app || !duration || duration <= 0) return;
+
+    // Inicializar el acumulado de por vida antes de modificar el registro
+    // del período, para no contar dos veces la misma sesión.
+    const lifetimeStats = getLifetimeStats();
 
     let usageLog = getSafeJSON('winebox_neuro_usage', []);
     if (!Array.isArray(usageLog)) usageLog = [];
@@ -9230,6 +9754,7 @@ function saveTrackingData(app, duration, meta) {
     }
 
     setSafeJSON('winebox_neuro_usage', usageLog);
+    recordLifetimeUsage(app, duration, existingIndex === -1);
     const saved = existingIndex !== -1 ? usageLog[existingIndex] : usageLog[usageLog.length - 1];
     console.log('💾 Tracking saved for:', app.name, '+', duration, 's · session total:', saved.duration, 's');
 }
@@ -10110,6 +10635,373 @@ function updateHeaderTime() {
         headerTime.textContent = timeString;
     }
 }
+
+// ========== PERFIL DE USUARIO ==========
+const PROFILE_STORAGE_KEY = 'wineboxProfile';
+const LIFETIME_STORAGE_KEY = 'winebox_lifetime_stats';
+
+const VOXEL_AVATARS = [
+    { bg: '#0b1220', H: '#2f6fed', S: '#f1c39a', E: '#0b1020', C: '#00b7c3' },
+    { bg: '#111a12', H: '#4ade80', S: '#e8b98f', E: '#10150f', C: '#f59e0b' },
+    { bg: '#160f1f', H: '#a78bfa', S: '#f2c9a0', E: '#120b1a', C: '#ec4899' },
+    { bg: '#1c1010', H: '#f87171', S: '#f0bd93', E: '#1a0d0d', C: '#3b82f6' },
+    { bg: '#0d151b', H: '#94a3b8', S: '#c7d2e0', E: '#00e5ff', C: '#64748b' },
+    { bg: '#1a150d', H: '#facc15', S: '#e9bd98', E: '#171207', C: '#8b5cf6' }
+];
+
+const VOXEL_PATTERN = [
+    '..HHHH..',
+    '.HHHHHH.',
+    '.HSSSSH.',
+    '.SSEESS.',
+    '.SSSSSS.',
+    '..SSSS..',
+    '..CCCC..',
+    '.CCCCCC.'
+];
+
+function buildVoxelAvatar(index) {
+    const avatar = VOXEL_AVATARS[index] || VOXEL_AVATARS[0];
+    let rects = '<rect width="64" height="64" fill="' + avatar.bg + '"/>';
+    VOXEL_PATTERN.forEach(function (row, y) {
+        row.split('').forEach(function (cell, x) {
+            if (cell === '.') return;
+            const color = avatar[cell] || '#fff';
+            rects += '<rect x="' + (x * 8) + '" y="' + (y * 8) + '" width="8" height="8" fill="' + color + '"/>';
+        });
+    });
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges">' + rects + '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function getProfileData() {
+    const raw = getSafeJSON(PROFILE_STORAGE_KEY, null);
+    const fallbackName = (typeof t === 'function' && t('profile_default_name')) || 'Jugador';
+    let icon = raw && typeof raw.icon === 'string' ? raw.icon : 'voxel:0';
+    if (icon.indexOf('voxel:') === 0) {
+        const idx = parseInt(icon.slice(6), 10);
+        if (!Number.isFinite(idx) || idx < 0 || idx >= VOXEL_AVATARS.length) icon = 'voxel:0';
+    } else if (icon.indexOf('data:image/') !== 0) {
+        icon = 'voxel:0';
+    }
+    return {
+        name: raw && typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 32) : fallbackName,
+        icon: icon
+    };
+}
+
+function getProfileIconSrc(profile) {
+    const data = profile || getProfileData();
+    if (data.icon && data.icon.indexOf('data:image/') === 0) return data.icon;
+    const idx = parseInt(String(data.icon || 'voxel:0').slice(6), 10) || 0;
+    return buildVoxelAvatar(idx);
+}
+
+function saveProfileData(profile) {
+    const data = {
+        name: String((profile && profile.name) || '').trim().slice(0, 32),
+        icon: (profile && profile.icon) || 'voxel:0'
+    };
+    if (!data.name) data.name = (typeof t === 'function' && t('profile_default_name')) || 'Jugador';
+    setSafeJSON(PROFILE_STORAGE_KEY, data);
+    updateProfileHeaderIcon(data);
+    return data;
+}
+
+function updateProfileHeaderIcon(profile) {
+    const img = document.getElementById('profileHeaderIcon');
+    if (!img) return;
+    img.src = getProfileIconSrc(profile);
+    img.alt = (typeof t === 'function' && t('profile_avatar_alt')) || 'Perfil';
+}
+
+function getLifetimeStats() {
+    let stats = getSafeJSON(LIFETIME_STORAGE_KEY, null);
+    const initialized = stats && stats.initialized === true &&
+        typeof stats.totalSeconds === 'number' && stats.games && typeof stats.games === 'object';
+    if (initialized) return stats;
+
+    stats = {
+        totalSeconds: 0,
+        sessions: 0,
+        games: {},
+        initialized: true,
+        updated: new Date().toISOString()
+    };
+
+    // Solo importamos el registro actual si los contadores ya fueron
+    // saneados por la migración de NeuroScreening. Los datos viejos inflados
+    // no deben contaminar las horas totales del perfil.
+    if (localStorage.getItem('winebox_neuro_reset_v2') === '1') {
+        const log = (typeof getNeuroUsageLog === 'function') ? getNeuroUsageLog() : [];
+        log.forEach(function (entry) {
+            const duration = Math.max(0, Number(entry.duration) || 0);
+            stats.totalSeconds += duration;
+            stats.sessions += 1;
+            if (entry.name) stats.games[entry.name] = (stats.games[entry.name] || 0) + duration;
+        });
+    }
+
+    setSafeJSON(LIFETIME_STORAGE_KEY, stats);
+    return stats;
+}
+
+function recordLifetimeUsage(app, duration, isNewSession) {
+    if (!app || !app.name || !duration || duration <= 0) return;
+    const stats = getLifetimeStats();
+    stats.totalSeconds = Math.max(0, Number(stats.totalSeconds) || 0) + duration;
+    stats.games[app.name] = Math.max(0, Number(stats.games[app.name]) || 0) + duration;
+    if (isNewSession) stats.sessions = Math.max(0, Number(stats.sessions) || 0) + 1;
+    stats.updated = new Date().toISOString();
+    setSafeJSON(LIFETIME_STORAGE_KEY, stats);
+}
+
+function formatProfileTime(totalSeconds) {
+    const seconds = Math.max(0, Math.round(Number(totalSeconds) || 0));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    if (hours > 0) return hours + ' h ' + minutes + ' min';
+    return minutes + ' min';
+}
+
+function getProfileSnapshot() {
+    const stats = getLifetimeStats();
+    const evaluations = getSafeJSON('winebox_neuro_evaluations', []);
+    const reports = Array.isArray(evaluations) ? evaluations.length : 0;
+    const uniqueGames = Object.keys(stats.games || {}).length;
+    const sessions = Math.max(0, Number(stats.sessions) || 0);
+    const totalSeconds = Math.max(0, Number(stats.totalSeconds) || 0);
+
+    // XP y nivel: tiempo jugado + variedad + constancia + informes.
+    const xp = Math.floor(totalSeconds / 60) * 2 + uniqueGames * 30 + sessions * 5 + reports * 60;
+    const level = 1 + Math.floor(Math.sqrt(xp / 120));
+    const currentFloor = Math.pow(level - 1, 2) * 120;
+    const nextFloor = Math.pow(level, 2) * 120;
+    const progress = Math.max(0, Math.min(100, ((xp - currentFloor) / Math.max(1, nextFloor - currentFloor)) * 100));
+
+    return {
+        stats: stats,
+        totalSeconds: totalSeconds,
+        uniqueGames: uniqueGames,
+        sessions: sessions,
+        reports: reports,
+        xp: xp,
+        level: level,
+        nextXp: nextFloor,
+        progress: progress,
+        evaluations: Array.isArray(evaluations) ? evaluations : []
+    };
+}
+
+function getProfileChanges(snapshot) {
+    const evals = snapshot.evaluations;
+    if (!Array.isArray(evals) || evals.length < 2) return [];
+    const current = evals[0] && evals[0].perfil;
+    const previous = evals[1] && evals[1].perfil;
+    if (!current || !previous) return [];
+    return [
+        { label: t('neuro_attention'), diff: Math.round((current.atencion || 0) - (previous.atencion || 0)), positiveIsGood: true },
+        { label: t('neuro_planning'), diff: Math.round((current.planificacion || 0) - (previous.planificacion || 0)), positiveIsGood: true },
+        { label: t('neuro_emotional'), diff: Math.round((current.emocional || 0) - (previous.emocional || 0)), positiveIsGood: true },
+        { label: t('neuro_impulsivity'), diff: Math.round((current.impulsividad || 0) - (previous.impulsividad || 0)), positiveIsGood: false }
+    ];
+}
+
+function renderProfileWindow() {
+    const profile = getProfileData();
+    const preview = document.getElementById('profileAvatarPreview');
+    const headerIcon = document.getElementById('profileHeaderIcon');
+    const nameInput = document.getElementById('profileName');
+    if (preview) preview.src = getProfileIconSrc(profile);
+    if (headerIcon) headerIcon.src = getProfileIconSrc(profile);
+    if (nameInput) nameInput.value = profile.name;
+
+    document.querySelectorAll('.profile-icon-choice').forEach(function (button, index) {
+        button.classList.toggle('selected', profile.icon === 'voxel:' + index);
+    });
+
+    const snapshot = getProfileSnapshot();
+    const statsEl = document.getElementById('profileStats');
+    if (statsEl) {
+        statsEl.innerHTML =
+            '<div class="profile-stat"><strong>' + formatProfileTime(snapshot.totalSeconds) + '</strong><span>' + t('profile_total_time') + '</span></div>' +
+            '<div class="profile-stat"><strong>' + snapshot.uniqueGames + '</strong><span>' + t('profile_games') + '</span></div>' +
+            '<div class="profile-stat"><strong>' + snapshot.sessions + '</strong><span>' + t('profile_sessions') + '</span></div>' +
+            '<div class="profile-stat"><strong>' + snapshot.reports + '</strong><span>' + t('profile_reports') + '</span></div>';
+    }
+
+    const fill = document.getElementById('profileLevelFill');
+    if (fill) fill.style.width = snapshot.progress + '%';
+    const levelText = document.getElementById('profileLevelText');
+    if (levelText) levelText.textContent = t('profile_level') + ' ' + snapshot.level + ' · ' + snapshot.xp + ' / ' + snapshot.nextXp + ' XP';
+
+    const achievementsEl = document.getElementById('profileAchievements');
+    if (achievementsEl) {
+        const achievements = [
+            { title: t('neuro_total_time'), value: formatProfileTime(snapshot.totalSeconds), unlocked: snapshot.totalSeconds >= 3600 },
+            { title: t('profile_games'), value: snapshot.uniqueGames + '', unlocked: snapshot.uniqueGames >= 3 },
+            { title: t('profile_sessions'), value: snapshot.sessions + '', unlocked: snapshot.sessions >= 10 },
+            { title: t('profile_reports'), value: snapshot.reports + '', unlocked: snapshot.reports >= 1 }
+        ];
+        achievementsEl.innerHTML = achievements.map(function (item) {
+            return '<div class="profile-achievement ' + (item.unlocked ? 'unlocked' : '') + '">' +
+                '<strong>' + item.title + '</strong>' + item.value + '</div>';
+        }).join('');
+    }
+
+    const changesEl = document.getElementById('profileChanges');
+    if (changesEl) {
+        const changes = getProfileChanges(snapshot);
+        if (changes.length === 0) {
+            changesEl.innerHTML = '<div class="profile-change neutral">' + t('profile_no_changes') + '</div>';
+        } else {
+            changesEl.innerHTML = changes.map(function (item) {
+                const meaningful = item.diff !== 0;
+                const good = item.positiveIsGood ? item.diff > 0 : item.diff < 0;
+                const cls = !meaningful ? 'neutral' : (good ? 'positive' : 'negative');
+                const sign = item.diff > 0 ? '+' : '';
+                return '<div class="profile-change ' + cls + '">' + item.label + ': ' + sign + item.diff + '</div>';
+            }).join('');
+        }
+    }
+}
+
+function openProfileWindow() {
+    const overlay = document.getElementById('profileWindow');
+    if (!overlay) return;
+    isProfileOpen = true;
+    renderProfileWindow();
+    overlay.classList.add('active');
+    const nameInput = document.getElementById('profileName');
+    if (nameInput) {
+        setTimeout(function () { try { nameInput.focus({ preventScroll: true }); } catch (e) {} }, 120);
+    }
+}
+
+function closeProfileWindow() {
+    const overlay = document.getElementById('profileWindow');
+    if (overlay) overlay.classList.remove('active');
+    isProfileOpen = false;
+    focusShell();
+}
+
+function initProfile() {
+    const overlay = document.getElementById('profileWindow');
+    const button = document.getElementById('profileButton');
+    const close = document.getElementById('profileClose');
+    const iconGrid = document.getElementById('profileIconGrid');
+    const nameInput = document.getElementById('profileName');
+    const saveButton = document.getElementById('profileSave');
+    const upload = document.getElementById('profileImageUpload');
+    const auraButton = document.getElementById('profileOpenAura');
+    const neuroButton = document.getElementById('profileOpenNeuro');
+
+    if (!overlay) return;
+
+    if (iconGrid) {
+        iconGrid.innerHTML = '';
+        VOXEL_AVATARS.forEach(function (_, index) {
+            const choice = document.createElement('button');
+            choice.type = 'button';
+            choice.className = 'profile-icon-choice';
+            choice.setAttribute('data-icon', 'voxel:' + index);
+            const img = document.createElement('img');
+            img.src = buildVoxelAvatar(index);
+            img.alt = (typeof t === 'function' && t('profile_icon')) || 'Icono de perfil';
+            choice.appendChild(img);
+            choice.addEventListener('click', function () {
+                const data = getProfileData();
+                data.icon = 'voxel:' + index;
+                saveProfileData(data);
+                renderProfileWindow();
+            });
+            iconGrid.appendChild(choice);
+        });
+    }
+
+    if (button) button.addEventListener('click', openProfileWindow);
+    if (close) close.addEventListener('click', closeProfileWindow);
+    overlay.addEventListener('click', function (event) {
+        if (event.target === overlay) closeProfileWindow();
+    });
+
+    if (nameInput) {
+        nameInput.addEventListener('input', function () {
+            const data = getProfileData();
+            data.name = this.value;
+            setSafeJSON(PROFILE_STORAGE_KEY, data);
+        });
+        nameInput.addEventListener('change', function () {
+            const data = getProfileData();
+            data.name = this.value;
+            saveProfileData(data);
+            updateProfileHeaderIcon(data);
+        });
+    }
+
+    if (saveButton) {
+        saveButton.addEventListener('click', function () {
+            const data = getProfileData();
+            if (nameInput) data.name = nameInput.value;
+            saveProfileData(data);
+            renderProfileWindow();
+            showStatusMessage(t('profile_saved'), 'success');
+        });
+    }
+
+    if (upload) {
+        upload.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+            if (!/^image\//.test(file.type)) {
+                showStatusMessage('⚠️ ' + file.type, 'warning');
+                this.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function () {
+                const img = new Image();
+                img.onload = function () {
+                    const size = 128;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const scale = Math.max(size / img.width, size / img.height);
+                    const w = img.width * scale;
+                    const h = img.height * scale;
+                    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+                    const data = getProfileData();
+                    data.icon = canvas.toDataURL('image/jpeg', 0.82);
+                    saveProfileData(data);
+                    renderProfileWindow();
+                    showStatusMessage(t('profile_saved'), 'success');
+                };
+                img.onerror = function () { showStatusMessage('⚠️ ' + t('profile_custom_icon'), 'warning'); };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+            this.value = '';
+        });
+    }
+
+    if (auraButton) {
+        auraButton.addEventListener('click', function () {
+            closeProfileWindow();
+            if (typeof openAuraApp === 'function') openAuraApp();
+        });
+    }
+
+    if (neuroButton) {
+        neuroButton.addEventListener('click', function () {
+            closeProfileWindow();
+            if (typeof openNeuroScreening === 'function') openNeuroScreening();
+        });
+    }
+
+    updateProfileHeaderIcon(getProfileData());
+}
+
 // ========== DIÁLOGO DE CONFIRMACIÓN NEURO ==========
 function showNeuroDialog(message, onConfirm, onCancel) {
     const overlay = document.getElementById('neuroDialogOverlay');
@@ -10452,8 +11344,9 @@ function generateNeuroEvaluation() {
     evaluations.unshift(evaluacion);
     setSafeJSON('winebox_neuro_evaluations', evaluations);
 
-    // CLAVE: el próximo análisis empieza desde este instante. Así no se
-    // reutilizan sesiones viejas ni se generan falsos positivos.
+    // CLAVE: el conteo vuelve a 0 al obtener el informe. No se arrastra
+    // ninguna sesión anterior; el próximo análisis suma solo lo nuevo.
+    setSafeJSON('winebox_neuro_usage', []);
     setNeuroWindowStart(now);
 
     if (activeApp) {
@@ -10462,6 +11355,12 @@ function generateNeuroEvaluation() {
 
     updateNeuroStatus();
     showStatusMessage('✅ ' + t('neuro_window_reset'), 'success');
+
+    // Aura anuncia el informe y su aviso lleva directamente al screening.
+    if (window.AuraAssistant && typeof window.AuraAssistant.onEvaluationGenerated === 'function') {
+        window.AuraAssistant.onEvaluationGenerated(evaluacion);
+    }
+
     return evaluacion;
 }
 
@@ -10486,12 +11385,25 @@ function downloadNeuroReport() {
     showStatusMessage('📥 Report downloaded', 'success');
 }
 
+function closeNeuroScreening() {
+    neuroData.isNeuroWindowOpen = false;
+    neuroData.neuroWindowId = null;
+    const existingWindow = taskManager.openWindows.find(w => w.title && w.title.includes('NeuroScreening'));
+    if (existingWindow) {
+        closeWindow(existingWindow.id);
+    }
+    focusShell();
+}
+
 function openNeuroScreening() {
     // Verificar si ya hay una ventana abierta
     if (neuroData.isNeuroWindowOpen) {
         const existingWindow = taskManager.openWindows.find(w => w.title && w.title.includes('NeuroScreening'));
         if (existingWindow) {
-            toggleWindow(existingWindow.id);
+            // Ir al screening sin minimizarlo por accidente (por ejemplo al
+            // hacer clic en el aviso de Aura).
+            existingWindow.minimized = false;
+            setActiveWindow(existingWindow.id);
             return;
         }
     }
@@ -10557,7 +11469,11 @@ function openNeuroScreening() {
                 .empty-state{text-align:center;padding:40px;color:#888;}
                 .empty-state .icon{font-size:64px;margin-bottom:20px;}
                 .error-state{text-align:center;padding:40px;color:#ff6b6b;}
-            </style></head><body><div class="container">`;
+                .close-neuro{position:fixed;top:14px;right:16px;z-index:99999;width:40px;height:40px;border:0;border-radius:50%;background:#e81123;color:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;}
+                .close-neuro:hover{background:#ff3b30;}
+            </style></head><body>
+            <button type="button" class="close-neuro" id="closeNeuroBtn" title="Cerrar" aria-label="Cerrar">×</button>
+            <div class="container">`;
             
             // Verificar que tenemos datos válidos
             if (!perfil && isReady) {
@@ -10656,6 +11572,18 @@ function openNeuroScreening() {
                         window.parent.downloadNeuroReport();
                     }
                 });
+                document.getElementById('closeNeuroBtn')?.addEventListener('click', function() {
+                    if (window.parent && window.parent.closeNeuroScreening) {
+                        window.parent.closeNeuroScreening();
+                    }
+                });
+                document.addEventListener('keydown', function(event) {
+                    if (event.key === 'Escape') {
+                        if (window.parent && window.parent.closeNeuroScreening) {
+                            window.parent.closeNeuroScreening();
+                        }
+                    }
+                });
             <\/script>
             </body></html>`;
             iframe.srcdoc = htmlContent;
@@ -10718,6 +11646,7 @@ ready(function() {
         getBatteryInfo();
         updateHeaderTime();
         setInterval(updateHeaderTime, 60000);
+        initProfile();
 
         initFixedProgramManager();
         autoStartProgramManager();
@@ -10780,6 +11709,14 @@ ready(function() {
 
             // Con el EULA abierto, las teclas pertenecen al diálogo.
             if (eulaModal && eulaModal.classList.contains('active')) {
+                return;
+            }
+
+            if (isProfileOpen) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeProfileWindow();
+                }
                 return;
             }
 
@@ -11000,6 +11937,7 @@ window.generateNeuroEvaluation = generateNeuroEvaluation;
 window.downloadNeuroReport = downloadNeuroReport;
 window.isEligibleForNeuroAnalysis = isEligibleForNeuroAnalysis;
 window.openNeuroScreening = openNeuroScreening;
+window.closeNeuroScreening = closeNeuroScreening;
 window.updateNeuroStatus = updateNeuroStatus;
 window.generateNeuroEvaluationWithConfirm = generateNeuroEvaluationWithConfirm;
 window.showNeuroDialog = showNeuroDialog;
@@ -11664,6 +12602,7 @@ function executeModalAction(action) {
     const STORAGE_AURA = 'winebox_aura_state';
     const SESSION_GREET_KEY = 'wineboxAuraGreeted';
     const MAX_TOASTS = 3;
+    let greetedThisLoad = false;
 
     // Traducciones nuevas (ajustes + mensajes) para los 8 idiomas de WineBOX.
     // Se fusionan con el objeto global "translations" del script principal.
@@ -11682,10 +12621,39 @@ function executeModalAction(action) {
             settings_title_aura: "Aura",
             settings_desc_aura: "Control Aura's messages and companionship",
             settings_aura_messages: "Aura messages",
-            settings_aura_enabled: "Show automatic messages",
-            settings_aura_enabled_desc: "Aura pops up above its button with greetings and advice based on what you play. Turn it off if it bothers you.",
+            settings_aura_enabled: "Aura visual chat",
+            settings_aura_enabled_desc: "Shows Aura's pop-up messages. Turn it off to play without visual interruptions; Aura remains available from the Home menu.",
             settings_aura_greeting: "Greet on start",
             settings_aura_greeting_desc: "Aura welcomes you when WineBOX starts or when you open Aura.",
+settings_aura_recommendations: "Recommendations",
+settings_aura_recommendations_desc: "Aura suggests games, breaks and session lengths based on your cognitive profile.",
+settings_aura_guides: "Guides and help",
+settings_aura_guides_desc: "Tips to move around WineBOX and get the most out of console mode.",
+settings_aura_followups: "Follow-up",
+settings_aura_followups_desc: "Aura lets you know when there is a new report or when it is time to review your progress.",
+settings_aura_celebrations: "Celebrations",
+settings_aura_celebrations_desc: "Aura celebrates your achievements and consistency while you play.",
+profile_title: "Profile",
+profile_default_name: "Player",
+profile_name: "Name",
+profile_name_placeholder: "Your name",
+profile_icon: "Profile icon",
+profile_custom_icon: "Choose a local image",
+profile_aura: "Open Aura",
+profile_neuro: "Open NeuroScreening",
+profile_total_time: "Total play time",
+profile_sessions: "Sessions",
+profile_games: "Games",
+profile_reports: "Reports",
+profile_progress: "Progress",
+profile_level: "Level",
+profile_achievements: "Achievements",
+profile_changes: "Changes achieved",
+profile_no_changes: "Generate at least two analyses to see your progress.",
+profile_save: "Save profile",
+profile_saved: "Profile saved",
+profile_close: "Close",
+profile_avatar_alt: "Profile",
             settings_aura_preview_title: "This is what a message looks like",
             settings_aura_preview_text: "Aura will warn you here when it is better to shorten a session or change games.",
             settings_aura_open: "Open Aura",
@@ -11719,7 +12687,18 @@ function executeModalAction(action) {
             aura_long_body: "You have been playing {game} for {min} minutes. I recommend 15-25 minute sessions with a 5-minute break to stretch and rest your eyes.",
             aura_long_body_urgent: "You have been playing {game} for {min} minutes. Let's close with a short session: pause now, and next time try 10-15 minutes and switch games.",
             aura_first_ready_title: "Your first analysis is ready",
-            aura_first_ready_body: "I have enough sessions now. Open Aura to see your profile and recommendations.",
+            aura_first_ready_body: "I have enough sessions now. Open the screening to generate your profile and see my recommendations.",
+aura_view_analysis: "View analysis",
+aura_view_report: "View report",
+aura_report_ready_title: "Your report is ready",
+aura_report_ready_body: "I finished your cognitive analysis. Open the screening to see your profile and my recommendations.",
+aura_guide_title: "Quick guide",
+aura_guide_body: "In console mode, the Home button opens the menu and Recent lets you return to your games. Tap me whenever you want to talk.",
+aura_congrats_title: "Nice work!",
+aura_congrats_body: "You have already played {min} minutes across {games} games today. Keep it up with short breaks and variety.",
+aura_recommendation_title: "A tip from your report",
+aura_recommendation_body: "According to your profile ({profile}), I recommend {recommendation}. Try {suggestion} in sessions of {duration}.",
+aura_recommendation_default: "a short active break",
             aura_analysis_title: "Session analysis",
             aura_analysis_intro: "Session: {min} min in {game}.",
             aura_impulsive: "I see an impulsivity pattern ({score}/100): short sessions and quick switches. Try {suggestion}, which asks you to plan before acting, and lengthen sessions little by little.",
@@ -11752,10 +12731,39 @@ function executeModalAction(action) {
             settings_title_aura: "Aura",
             settings_desc_aura: "Controla los mensajes y la compañía de Aura",
             settings_aura_messages: "Mensajes de Aura",
-            settings_aura_enabled: "Mostrar mensajes automáticos",
-            settings_aura_enabled_desc: "Aura aparece sobre su botón con saludos y consejos según lo que juegas. Desactívalo si te molesta.",
+            settings_aura_enabled: "Charla visual de Aura",
+            settings_aura_enabled_desc: "Muestra los mensajes emergentes de Aura. Desactivala para jugar sin interrupciones visuales; Aura sigue disponible desde el menú Home.",
             settings_aura_greeting: "Saludar al iniciar",
             settings_aura_greeting_desc: "Aura te da la bienvenida al abrir WineBOX o al iniciar Aura.",
+settings_aura_recommendations: "Recomendaciones",
+settings_aura_recommendations_desc: "Aura propone juegos, pausas y duración de sesiones según tu perfil cognitivo.",
+settings_aura_guides: "Guías y ayuda",
+settings_aura_guides_desc: "Consejos para moverte por WineBOX y aprovechar el modo consola.",
+settings_aura_followups: "Seguimiento",
+settings_aura_followups_desc: "Aura te avisa cuando hay un informe nuevo o cuando toca revisar tu progreso.",
+settings_aura_celebrations: "Felicitaciones",
+settings_aura_celebrations_desc: "Aura celebra tus logros y constancia mientras juegas.",
+profile_title: "Perfil",
+profile_default_name: "Jugador",
+profile_name: "Nombre",
+profile_name_placeholder: "Tu nombre",
+profile_icon: "Icono de perfil",
+profile_custom_icon: "Elegir una imagen local",
+profile_aura: "Abrir Aura",
+profile_neuro: "Abrir NeuroScreening",
+profile_total_time: "Tiempo total de juego",
+profile_sessions: "Sesiones",
+profile_games: "Juegos",
+profile_reports: "Informes",
+profile_progress: "Progreso",
+profile_level: "Nivel",
+profile_achievements: "Logros",
+profile_changes: "Cambios logrados",
+profile_no_changes: "Genera al menos dos análisis para ver tu progreso.",
+profile_save: "Guardar perfil",
+profile_saved: "Perfil guardado",
+profile_close: "Cerrar",
+profile_avatar_alt: "Perfil",
             settings_aura_preview_title: "Así se verá un mensaje",
             settings_aura_preview_text: "Aura te avisará aquí cuando convenga acortar una sesión o cambiar de juego.",
             settings_aura_open: "Abrir Aura",
@@ -11789,7 +12797,18 @@ function executeModalAction(action) {
             aura_long_body: "Llevas {min} minutos en {game}. Te recomiendo sesiones de 15 a 25 minutos, con una pausa de 5 minutos para estirarte y descansar la vista.",
             aura_long_body_urgent: "Llevas {min} minutos en {game}. Cerremos con una sesión corta: descansa ahora y, la próxima vez, prueba 10-15 minutos y cambia de juego.",
             aura_first_ready_title: "Tu primer análisis está listo",
-            aura_first_ready_body: "Ya tengo suficientes sesiones. Abre Aura para ver tu perfil y las recomendaciones.",
+            aura_first_ready_body: "Ya tengo suficientes sesiones. Abre el screening para generar tu perfil y ver mis recomendaciones.",
+aura_view_analysis: "Ver análisis",
+aura_view_report: "Ver informe",
+aura_report_ready_title: "Tu informe está listo",
+aura_report_ready_body: "Terminé tu análisis cognitivo. Abre el screening para ver tu perfil y mis recomendaciones.",
+aura_guide_title: "Guía rápida",
+aura_guide_body: "En modo consola, el botón Home abre el menú y Recientes te permite volver a tus juegos. Tócame cuando quieras hablar.",
+aura_congrats_title: "¡Buen trabajo!",
+aura_congrats_body: "Ya llevas {min} minutos en {games} juegos hoy. Sigue así, con pausas cortas y variedad.",
+aura_recommendation_title: "Un consejo de tu informe",
+aura_recommendation_body: "Según tu perfil ({profile}), te recomiendo {recommendation}. Prueba {suggestion} en sesiones de {duration}.",
+aura_recommendation_default: "una pausa activa corta",
             aura_analysis_title: "Análisis de tu sesión",
             aura_analysis_intro: "Sesión: {min} min en {game}.",
             aura_impulsive: "Detecté un patrón de impulsividad ({score}/100): sesiones cortas y cambios rápidos. Prueba {suggestion}, que pide planificar antes de actuar, y alarga la sesión poco a poco.",
@@ -11822,10 +12841,39 @@ function executeModalAction(action) {
             settings_title_aura: "Aura",
             settings_desc_aura: "Contrôlez les messages et la compagnie d'Aura",
             settings_aura_messages: "Messages d'Aura",
-            settings_aura_enabled: "Afficher les messages automatiques",
-            settings_aura_enabled_desc: "Aura apparaît au-dessus de son bouton avec des salutations et des conseils selon vos jeux. Désactivez-la si elle vous dérange.",
+            settings_aura_enabled: "Discussion visuelle d'Aura",
+            settings_aura_enabled_desc: "Affiche les messages d'Aura. Désactivez-la pour jouer sans interruptions visuelles ; Aura reste disponible dans le menu Accueil.",
             settings_aura_greeting: "Saluer au démarrage",
             settings_aura_greeting_desc: "Aura vous accueille au lancement de WineBOX ou lorsque vous ouvrez Aura.",
+settings_aura_recommendations: "Recommandations",
+settings_aura_recommendations_desc: "Aura propose des jeux, des pauses et des durées de session selon votre profil cognitif.",
+settings_aura_guides: "Guides et aide",
+settings_aura_guides_desc: "Des conseils pour naviguer dans WineBOX et profiter du mode console.",
+settings_aura_followups: "Suivi",
+settings_aura_followups_desc: "Aura vous prévient lorsqu'il y a un nouveau rapport ou qu'il est temps de revoir votre progression.",
+settings_aura_celebrations: "Félicitations",
+settings_aura_celebrations_desc: "Aura célèbre vos réussites et votre régularité pendant que vous jouez.",
+profile_title: "Profil",
+profile_default_name: "Joueur",
+profile_name: "Nom",
+profile_name_placeholder: "Votre nom",
+profile_icon: "Icône de profil",
+profile_custom_icon: "Choisir une image locale",
+profile_aura: "Ouvrir Aura",
+profile_neuro: "Ouvrir NeuroScreening",
+profile_total_time: "Temps de jeu total",
+profile_sessions: "Sessions",
+profile_games: "Jeux",
+profile_reports: "Rapports",
+profile_progress: "Progression",
+profile_level: "Niveau",
+profile_achievements: "Réussites",
+profile_changes: "Changements obtenus",
+profile_no_changes: "Générez au moins deux analyses pour voir votre progression.",
+profile_save: "Enregistrer le profil",
+profile_saved: "Profil enregistré",
+profile_close: "Fermer",
+profile_avatar_alt: "Profil",
             settings_aura_preview_title: "Voici à quoi ressemble un message",
             settings_aura_preview_text: "Aura vous préviendra ici lorsqu'il vaudra mieux raccourcir une session ou changer de jeu.",
             settings_aura_open: "Ouvrir Aura",
@@ -11859,7 +12907,18 @@ function executeModalAction(action) {
             aura_long_body: "Vous jouez à {game} depuis {min} minutes. Je recommande des sessions de 15 à 25 minutes avec une pause de 5 minutes pour vous étirer et reposer vos yeux.",
             aura_long_body_urgent: "Vous jouez à {game} depuis {min} minutes. Terminons par une session courte : reposez-vous maintenant et, la prochaine fois, essayez 10-15 minutes en changeant de jeu.",
             aura_first_ready_title: "Votre première analyse est prête",
-            aura_first_ready_body: "J'ai assez de sessions. Ouvrez Aura pour voir votre profil et les recommandations.",
+            aura_first_ready_body: "J'ai assez de sessions. Ouvrez le dépistage pour générer votre profil et voir mes recommandations.",
+aura_view_analysis: "Voir l'analyse",
+aura_view_report: "Voir le rapport",
+aura_report_ready_title: "Votre rapport est prêt",
+aura_report_ready_body: "J'ai terminé votre analyse cognitive. Ouvrez le dépistage pour voir votre profil et mes recommandations.",
+aura_guide_title: "Guide rapide",
+aura_guide_body: "En mode console, le bouton Accueil ouvre le menu et Récents vous permet de revenir à vos jeux. Touchez-moi quand vous voulez parler.",
+aura_congrats_title: "Beau travail !",
+aura_congrats_body: "Vous avez déjà joué {min} minutes sur {games} jeux aujourd'hui. Continuez avec des pauses courtes et de la variété.",
+aura_recommendation_title: "Un conseil de votre rapport",
+aura_recommendation_body: "Selon votre profil ({profile}), je recommande {recommendation}. Essayez {suggestion} en sessions de {duration}.",
+aura_recommendation_default: "une courte pause active",
             aura_analysis_title: "Analyse de votre session",
             aura_analysis_intro: "Session : {min} min sur {game}.",
             aura_impulsive: "Je détecte un schéma d'impulsivité ({score}/100) : sessions courtes et changements rapides. Essayez {suggestion}, qui demande de planifier avant d'agir, et allongez la session peu à peu.",
@@ -11892,10 +12951,39 @@ function executeModalAction(action) {
             settings_title_aura: "Aura",
             settings_desc_aura: "Steuere Auras Nachrichten und Begleitung",
             settings_aura_messages: "Aura-Nachrichten",
-            settings_aura_enabled: "Automatische Nachrichten anzeigen",
-            settings_aura_enabled_desc: "Aura erscheint über ihrer Schaltfläche mit Begrüßungen und Tipps zu deinem Spiel. Deaktiviere es, wenn es stört.",
+            settings_aura_enabled: "Visueller Aura-Chat",
+            settings_aura_enabled_desc: "Zeigt Auras Pop-up-Nachrichten. Deaktiviere es, um ohne visuelle Unterbrechungen zu spielen; Aura bleibt im Home-Menü verfügbar.",
             settings_aura_greeting: "Beim Start begrüßen",
             settings_aura_greeting_desc: "Aura begrüßt dich beim Start von WineBOX oder beim Öffnen von Aura.",
+settings_aura_recommendations: "Empfehlungen",
+settings_aura_recommendations_desc: "Aura schlägt Spiele, Pausen und Sitzungsdauern basierend auf deinem kognitiven Profil vor.",
+settings_aura_guides: "Anleitungen und Hilfe",
+settings_aura_guides_desc: "Tipps zur Navigation in WineBOX und zur Nutzung des Konsolenmodus.",
+settings_aura_followups: "Nachverfolgung",
+settings_aura_followups_desc: "Aura meldet sich, wenn ein neuer Bericht vorliegt oder es Zeit ist, deinen Fortschritt zu prüfen.",
+settings_aura_celebrations: "Glückwünsche",
+settings_aura_celebrations_desc: "Aura feiert deine Erfolge und Beständigkeit beim Spielen.",
+profile_title: "Profil",
+profile_default_name: "Spieler",
+profile_name: "Name",
+profile_name_placeholder: "Dein Name",
+profile_icon: "Profilsymbol",
+profile_custom_icon: "Lokales Bild wählen",
+profile_aura: "Aura öffnen",
+profile_neuro: "NeuroScreening öffnen",
+profile_total_time: "Gesamte Spielzeit",
+profile_sessions: "Sitzungen",
+profile_games: "Spiele",
+profile_reports: "Berichte",
+profile_progress: "Fortschritt",
+profile_level: "Stufe",
+profile_achievements: "Erfolge",
+profile_changes: "Erzielte Veränderungen",
+profile_no_changes: "Erstelle mindestens zwei Analysen, um deinen Fortschritt zu sehen.",
+profile_save: "Profil speichern",
+profile_saved: "Profil gespeichert",
+profile_close: "Schließen",
+profile_avatar_alt: "Profil",
             settings_aura_preview_title: "So sieht eine Nachricht aus",
             settings_aura_preview_text: "Aura meldet sich hier, wenn es besser ist, eine Sitzung zu verkürzen oder das Spiel zu wechseln.",
             settings_aura_open: "Aura öffnen",
@@ -11929,7 +13017,18 @@ function executeModalAction(action) {
             aura_long_body: "Du spielst seit {min} Minuten {game}. Ich empfehle Sitzungen von 15-25 Minuten mit einer 5-minütigen Pause zum Dehnen und Ausruhen der Augen.",
             aura_long_body_urgent: "Du spielst seit {min} Minuten {game}. Beenden wir es mit einer kurzen Sitzung: Pause jetzt und versuche beim nächsten Mal 10-15 Minuten und einen Spielwechsel.",
             aura_first_ready_title: "Deine erste Analyse ist fertig",
-            aura_first_ready_body: "Ich habe genug Sitzungen. Öffne Aura, um dein Profil und die Empfehlungen zu sehen.",
+            aura_first_ready_body: "Ich habe genug Sitzungen. Öffne das Screening, um dein Profil zu erstellen und meine Empfehlungen zu sehen.",
+aura_view_analysis: "Analyse ansehen",
+aura_view_report: "Bericht ansehen",
+aura_report_ready_title: "Dein Bericht ist fertig",
+aura_report_ready_body: "Ich habe deine kognitive Analyse abgeschlossen. Öffne das Screening, um dein Profil und meine Empfehlungen zu sehen.",
+aura_guide_title: "Kurzanleitung",
+aura_guide_body: "Im Konsolenmodus öffnet die Home-Taste das Menü und unter Zuletzt verwendet kommst du zu deinen Spielen zurück. Tippe mich an, wenn du reden möchtest.",
+aura_congrats_title: "Gut gemacht!",
+aura_congrats_body: "Du hast heute bereits {min} Minuten in {games} Spielen gespielt. Bleib dran, mit kurzen Pausen und Abwechslung.",
+aura_recommendation_title: "Ein Tipp aus deinem Bericht",
+aura_recommendation_body: "Laut deinem Profil ({profile}) empfehle ich {recommendation}. Probiere {suggestion} in Sitzungen von {duration}.",
+aura_recommendation_default: "eine kurze aktive Pause",
             aura_analysis_title: "Analyse deiner Sitzung",
             aura_analysis_intro: "Sitzung: {min} Min. in {game}.",
             aura_impulsive: "Ich erkenne ein Impulsivitätsmuster ({score}/100): kurze Sitzungen und schnelle Wechsel. Probiere {suggestion}, das Planen vor dem Handeln verlangt, und verlängere die Sitzung langsam.",
@@ -11962,10 +13061,39 @@ function executeModalAction(action) {
             settings_title_aura: "Aura",
             settings_desc_aura: "Controla as mensagens e a companhia da Aura",
             settings_aura_messages: "Mensagens da Aura",
-            settings_aura_enabled: "Mostrar mensagens automáticas",
-            settings_aura_enabled_desc: "A Aura aparece sobre o seu botão com saudações e conselhos conforme o que jogas. Desativa se te incomodar.",
+            settings_aura_enabled: "Conversa visual da Aura",
+            settings_aura_enabled_desc: "Mostra as mensagens da Aura. Desativa para jogar sem interrupções visuais; a Aura continua disponível no menu Início.",
             settings_aura_greeting: "Cumprimentar ao iniciar",
             settings_aura_greeting_desc: "A Aura dá-te as boas-vindas ao abrir o WineBOX ou ao iniciar a Aura.",
+settings_aura_recommendations: "Recomendações",
+settings_aura_recommendations_desc: "A Aura sugere jogos, pausas e duração das sessões com base no teu perfil cognitivo.",
+settings_aura_guides: "Guias e ajuda",
+settings_aura_guides_desc: "Dicas para navegar no WineBOX e aproveitar o modo consola.",
+settings_aura_followups: "Acompanhamento",
+settings_aura_followups_desc: "A Aura avisa quando há um novo relatório ou quando é hora de rever o teu progresso.",
+settings_aura_celebrations: "Felicitações",
+settings_aura_celebrations_desc: "A Aura celebra as tuas conquistas e consistência enquanto jogas.",
+profile_title: "Perfil",
+profile_default_name: "Jogador",
+profile_name: "Nome",
+profile_name_placeholder: "O teu nome",
+profile_icon: "Ícone de perfil",
+profile_custom_icon: "Escolher uma imagem local",
+profile_aura: "Abrir Aura",
+profile_neuro: "Abrir NeuroScreening",
+profile_total_time: "Tempo total de jogo",
+profile_sessions: "Sessões",
+profile_games: "Jogos",
+profile_reports: "Relatórios",
+profile_progress: "Progresso",
+profile_level: "Nível",
+profile_achievements: "Conquistas",
+profile_changes: "Mudanças alcançadas",
+profile_no_changes: "Gera pelo menos duas análises para ver o teu progresso.",
+profile_save: "Guardar perfil",
+profile_saved: "Perfil guardado",
+profile_close: "Fechar",
+profile_avatar_alt: "Perfil",
             settings_aura_preview_title: "É assim que uma mensagem aparece",
             settings_aura_preview_text: "A Aura avisa-te aqui quando for melhor encurtar uma sessão ou mudar de jogo.",
             settings_aura_open: "Abrir Aura",
@@ -11999,7 +13127,18 @@ function executeModalAction(action) {
             aura_long_body: "Estás há {min} minutos em {game}. Recomendo sessões de 15 a 25 minutos com uma pausa de 5 minutos para alongar e descansar a vista.",
             aura_long_body_urgent: "Estás há {min} minutos em {game}. Vamos terminar com uma sessão curta: descansa agora e, da próxima vez, experimenta 10-15 minutos e muda de jogo.",
             aura_first_ready_title: "A tua primeira análise está pronta",
-            aura_first_ready_body: "Já tenho sessões suficientes. Abre a Aura para ver o teu perfil e as recomendações.",
+            aura_first_ready_body: "Já tenho sessões suficientes. Abre o screening para gerar o teu perfil e ver as minhas recomendações.",
+aura_view_analysis: "Ver análise",
+aura_view_report: "Ver relatório",
+aura_report_ready_title: "O teu relatório está pronto",
+aura_report_ready_body: "Terminei a tua análise cognitiva. Abre o screening para ver o teu perfil e as minhas recomendações.",
+aura_guide_title: "Guia rápido",
+aura_guide_body: "No modo consola, o botão Início abre o menu e Recentes permite voltar aos teus jogos. Toca em mim quando quiseres falar.",
+aura_congrats_title: "Bom trabalho!",
+aura_congrats_body: "Já jogaste {min} minutos em {games} jogos hoje. Continua com pausas curtas e variedade.",
+aura_recommendation_title: "Uma dica do teu relatório",
+aura_recommendation_body: "Segundo o teu perfil ({profile}), recomendo {recommendation}. Experimenta {suggestion} em sessões de {duration}.",
+aura_recommendation_default: "uma pausa ativa curta",
             aura_analysis_title: "Análise da tua sessão",
             aura_analysis_intro: "Sessão: {min} min em {game}.",
             aura_impulsive: "Detetei um padrão de impulsividade ({score}/100): sessões curtas e mudanças rápidas. Experimenta {suggestion}, que pede planeamento antes de agir, e alonga a sessão aos poucos.",
@@ -12032,10 +13171,39 @@ function executeModalAction(action) {
             settings_title_aura: "Aura",
             settings_desc_aura: "Управление сообщениями и сопровождением Aura",
             settings_aura_messages: "Сообщения Aura",
-            settings_aura_enabled: "Показывать автоматические сообщения",
-            settings_aura_enabled_desc: "Aura появляется над своей кнопкой с приветствиями и советами по вашей игре. Отключите, если это мешает.",
+            settings_aura_enabled: "Визуальный чат Aura",
+            settings_aura_enabled_desc: "Показывает всплывающие сообщения Aura. Отключите, чтобы играть без визуальных прерываний; Aura остаётся доступной в меню Home.",
             settings_aura_greeting: "Приветствовать при запуске",
             settings_aura_greeting_desc: "Aura приветствует вас при запуске WineBOX или при открытии Aura.",
+settings_aura_recommendations: "Рекомендации",
+settings_aura_recommendations_desc: "Aura предлагает игры, перерывы и длительность сессий с учётом вашего когнитивного профиля.",
+settings_aura_guides: "Руководства и помощь",
+settings_aura_guides_desc: "Советы по навигации в WineBOX и использованию консольного режима.",
+settings_aura_followups: "Отслеживание",
+settings_aura_followups_desc: "Aura сообщает о новом отчёте или о необходимости проверить прогресс.",
+settings_aura_celebrations: "Поздравления",
+settings_aura_celebrations_desc: "Aura отмечает ваши достижения и регулярность в игре.",
+profile_title: "Профиль",
+profile_default_name: "Игрок",
+profile_name: "Имя",
+profile_name_placeholder: "Ваше имя",
+profile_icon: "Значок профиля",
+profile_custom_icon: "Выбрать локальное изображение",
+profile_aura: "Открыть Aura",
+profile_neuro: "Открыть NeuroScreening",
+profile_total_time: "Общее время игры",
+profile_sessions: "Сеансы",
+profile_games: "Игры",
+profile_reports: "Отчёты",
+profile_progress: "Прогресс",
+profile_level: "Уровень",
+profile_achievements: "Достижения",
+profile_changes: "Достигнутые изменения",
+profile_no_changes: "Создайте хотя бы два анализа, чтобы увидеть прогресс.",
+profile_save: "Сохранить профиль",
+profile_saved: "Профиль сохранён",
+profile_close: "Закрыть",
+profile_avatar_alt: "Профиль",
             settings_aura_preview_title: "Так выглядит сообщение",
             settings_aura_preview_text: "Aura предупредит здесь, когда лучше сократить сеанс или сменить игру.",
             settings_aura_open: "Открыть Aura",
@@ -12069,7 +13237,18 @@ function executeModalAction(action) {
             aura_long_body: "Вы играете в {game} уже {min} минут. Рекомендую сеансы по 15-25 минут с 5-минутным перерывом, чтобы размяться и дать глазам отдохнуть.",
             aura_long_body_urgent: "Вы играете в {game} уже {min} минут. Завершим коротким сеансом: отдохните сейчас, а в следующий раз попробуйте 10-15 минут и смену игры.",
             aura_first_ready_title: "Ваш первый анализ готов",
-            aura_first_ready_body: "У меня достаточно сеансов. Откройте Aura, чтобы увидеть профиль и рекомендации.",
+            aura_first_ready_body: "У меня достаточно сеансов. Откройте скрининг, чтобы создать профиль и увидеть мои рекомендации.",
+aura_view_analysis: "Посмотреть анализ",
+aura_view_report: "Посмотреть отчёт",
+aura_report_ready_title: "Ваш отчёт готов",
+aura_report_ready_body: "Я завершила ваш когнитивный анализ. Откройте скрининг, чтобы увидеть профиль и мои рекомендации.",
+aura_guide_title: "Краткое руководство",
+aura_guide_body: "В консольном режиме кнопка Home открывает меню, а «Недавние» позволяют вернуться к играм. Нажмите на меня, когда захотите поговорить.",
+aura_congrats_title: "Отличная работа!",
+aura_congrats_body: "Сегодня вы уже сыграли {min} минут в {games} играх. Продолжайте с короткими перерывами и разнообразием.",
+aura_recommendation_title: "Совет из вашего отчёта",
+aura_recommendation_body: "Согласно вашему профилю ({profile}), рекомендую {recommendation}. Попробуйте {suggestion} сессиями по {duration}.",
+aura_recommendation_default: "короткий активный перерыв",
             aura_analysis_title: "Анализ вашего сеанса",
             aura_analysis_intro: "Сеанс: {min} мин в {game}.",
             aura_impulsive: "Замечен паттерн импульсивности ({score}/100): короткие сеансы и быстрые переключения. Попробуйте {suggestion}, где нужно планировать перед действием, и постепенно удлиняйте сеанс.",
@@ -12102,10 +13281,39 @@ function executeModalAction(action) {
             settings_title_aura: "Aura",
             settings_desc_aura: "控制 Aura 的消息与陪伴",
             settings_aura_messages: "Aura 消息",
-            settings_aura_enabled: "显示自动消息",
-            settings_aura_enabled_desc: "Aura 会在按钮上方弹出问候和根据你游玩情况给出的建议。如果觉得打扰可以关闭。",
+            settings_aura_enabled: "Aura 视觉聊天",
+            settings_aura_enabled_desc: "显示 Aura 的弹出消息。关闭后可在没有视觉打扰的情况下游戏；仍可从主页菜单打开 Aura。",
             settings_aura_greeting: "启动时问候",
             settings_aura_greeting_desc: "打开 WineBOX 或启动 Aura 时，Aura 会向你问好。",
+settings_aura_recommendations: "建议",
+settings_aura_recommendations_desc: "Aura 会根据你的认知档案推荐游戏、休息和会话时长。",
+settings_aura_guides: "指南和帮助",
+settings_aura_guides_desc: "在 WineBOX 中导航并充分利用主机模式的提示。",
+settings_aura_followups: "跟进",
+settings_aura_followups_desc: "Aura 会在有新报告或需要查看进度时通知你。",
+settings_aura_celebrations: "祝贺",
+settings_aura_celebrations_desc: "Aura 会庆祝你的游戏成就和坚持。",
+profile_title: "个人资料",
+profile_default_name: "玩家",
+profile_name: "名称",
+profile_name_placeholder: "你的名字",
+profile_icon: "个人资料图标",
+profile_custom_icon: "选择本地图片",
+profile_aura: "打开 Aura",
+profile_neuro: "打开 NeuroScreening",
+profile_total_time: "总游戏时间",
+profile_sessions: "会话",
+profile_games: "游戏",
+profile_reports: "报告",
+profile_progress: "进度",
+profile_level: "等级",
+profile_achievements: "成就",
+profile_changes: "已取得的改变",
+profile_no_changes: "至少生成两次分析才能查看进度。",
+profile_save: "保存个人资料",
+profile_saved: "个人资料已保存",
+profile_close: "关闭",
+profile_avatar_alt: "个人资料",
             settings_aura_preview_title: "消息大致长这样",
             settings_aura_preview_text: "当适合缩短会话或更换游戏时，Aura 会在这里提醒你。",
             settings_aura_open: "打开 Aura",
@@ -12139,7 +13347,18 @@ function executeModalAction(action) {
             aura_long_body: "你玩 {game} 已经 {min} 分钟了。我建议每次 15-25 分钟，并休息 5 分钟伸展身体、放松眼睛。",
             aura_long_body_urgent: "你玩 {game} 已经 {min} 分钟了。这次就用短会话收尾吧：先休息，下次尝试 10-15 分钟并换一款游戏。",
             aura_first_ready_title: "你的首次分析已就绪",
-            aura_first_ready_body: "我已有足够的会话记录。打开 Aura 查看你的档案和建议。",
+            aura_first_ready_body: "我已有足够的会话记录。打开筛查生成你的档案并查看我的建议。",
+aura_view_analysis: "查看分析",
+aura_view_report: "查看报告",
+aura_report_ready_title: "你的报告已准备好",
+aura_report_ready_body: "我已完成你的认知分析。打开筛查查看你的档案和我的建议。",
+aura_guide_title: "快速指南",
+aura_guide_body: "在主机模式中，主页按钮打开菜单，“最近使用”可让你回到游戏。想聊天时点我。",
+aura_congrats_title: "做得好！",
+aura_congrats_body: "你今天已在 {games} 个游戏中玩了 {min} 分钟。继续保持短暂休息和多样化。",
+aura_recommendation_title: "来自你报告的建议",
+aura_recommendation_body: "根据你的档案（{profile}），我建议 {recommendation}。试试 {suggestion}，每次 {duration}。",
+aura_recommendation_default: "短暂的活动休息",
             aura_analysis_title: "本次会话分析",
             aura_analysis_intro: "本次：{min} 分钟，{game}。",
             aura_impulsive: "我发现冲动型模式（{score}/100）：会话短、切换快。试试 {suggestion}，它要求先计划再行动，并逐渐延长会话。",
@@ -12172,10 +13391,39 @@ function executeModalAction(action) {
             settings_title_aura: "Aura",
             settings_desc_aura: "Aura のメッセージと寄り添いを設定します",
             settings_aura_messages: "Aura のメッセージ",
-            settings_aura_enabled: "自動メッセージを表示する",
-            settings_aura_enabled_desc: "Aura がボタンの上に、プレイ内容に応じた挨拶やアドバイスを表示します。煩わしい場合はオフにしてください。",
+            settings_aura_enabled: "Aura のビジュアルチャット",
+            settings_aura_enabled_desc: "Aura のポップアップメッセージを表示します。オフにすると視覚的な割り込みなしでプレイできます。Aura はホームメニューから利用できます。",
             settings_aura_greeting: "起動時に挨拶する",
             settings_aura_greeting_desc: "WineBOX の起動時や Aura を開いたときに挨拶します。",
+settings_aura_recommendations: "おすすめ",
+settings_aura_recommendations_desc: "Aura は認知プロファイルに基づいてゲーム、休憩、セッション時間を提案します。",
+settings_aura_guides: "ガイドとヘルプ",
+settings_aura_guides_desc: "WineBOX の操作とコンソールモードの活用のヒント。",
+settings_aura_followups: "フォローアップ",
+settings_aura_followups_desc: "新しいレポートがあるときや進捗を確認する時期に Aura が知らせます。",
+settings_aura_celebrations: "お祝い",
+settings_aura_celebrations_desc: "Aura はゲーム中の達成と継続を祝います。",
+profile_title: "プロフィール",
+profile_default_name: "プレイヤー",
+profile_name: "名前",
+profile_name_placeholder: "あなたの名前",
+profile_icon: "プロフィールアイコン",
+profile_custom_icon: "ローカル画像を選択",
+profile_aura: "Aura を開く",
+profile_neuro: "NeuroScreening を開く",
+profile_total_time: "総プレイ時間",
+profile_sessions: "セッション",
+profile_games: "ゲーム",
+profile_reports: "レポート",
+profile_progress: "進捗",
+profile_level: "レベル",
+profile_achievements: "達成",
+profile_changes: "達成した変化",
+profile_no_changes: "進捗を見るには少なくとも2回分析を生成してください。",
+profile_save: "プロフィールを保存",
+profile_saved: "プロフィールを保存しました",
+profile_close: "閉じる",
+profile_avatar_alt: "プロフィール",
             settings_aura_preview_title: "メッセージの表示例",
             settings_aura_preview_text: "セッションを短くするか、ゲームを変えたほうがよいときに、ここで知らせます。",
             settings_aura_open: "Aura を開く",
@@ -12209,7 +13457,18 @@ function executeModalAction(action) {
             aura_long_body: "{game} を {min} 分プレイしています。15〜25 分のセッションと、ストレッチと目の休憩のための 5 分の休憩をおすすめします。",
             aura_long_body_urgent: "{game} を {min} 分プレイしています。短いセッションで切り上げましょう。今すぐ休憩し、次回は 10〜15 分でゲームを変えてみてください。",
             aura_first_ready_title: "最初の分析ができました",
-            aura_first_ready_body: "十分なセッションが記録されました。Aura を開いてプロファイルとおすすめを確認してください。",
+            aura_first_ready_body: "十分なセッションが記録されました。スクリーニングを開いてプロファイルを作成し、おすすめを確認してください。",
+aura_view_analysis: "分析を見る",
+aura_view_report: "レポートを見る",
+aura_report_ready_title: "レポートの準備ができました",
+aura_report_ready_body: "認知分析が完了しました。スクリーニングを開いてプロファイルとおすすめを確認してください。",
+aura_guide_title: "クイックガイド",
+aura_guide_body: "コンソールモードではホームボタンでメニューを開き、「最近使用」でゲームに戻れます。話したいときにタップしてください。",
+aura_congrats_title: "よくできました！",
+aura_congrats_body: "今日は {games} 個のゲームで {min} 分プレイしました。短い休憩と変化を続けましょう。",
+aura_recommendation_title: "レポートからのアドバイス",
+aura_recommendation_body: "あなたのプロファイル（{profile}）に合わせて、{recommendation} をおすすめします。{suggestion} を {duration} のセッションで試してください。",
+aura_recommendation_default: "短いアクティブ休憩",
             aura_analysis_title: "セッションの分析",
             aura_analysis_intro: "セッション：{min} 分・{game}。",
             aura_impulsive: "衝動性のパターン（{score}/100）が見られます。短いセッションと素早い切り替えが特徴です。行動前に計画を求める {suggestion} を試し、少しずつセッションを伸ばしましょう。",
@@ -12263,6 +13522,10 @@ function executeModalAction(action) {
         return {
             enabled: saved.auraEnabled !== false,
             greeting: saved.auraGreeting !== false,
+            recommendations: saved.auraRecommendations !== false,
+            guides: saved.auraGuides !== false,
+            followups: saved.auraFollowups !== false,
+            celebrations: saved.auraCelebrations !== false,
             language: saved.language || 'auto'
         };
     }
@@ -12345,10 +13608,16 @@ function executeModalAction(action) {
             eligible = typeof isEligibleForNeuroAnalysis === 'function' && isEligibleForNeuroAnalysis();
         } catch (e) { eligible = false; }
 
-        let profile = null;
+        // Perfil actual si hay datos suficientes; si no, el último informe.
+        // Así Aura sigue recomendando según la cognición ya analizada.
+        const evaluations = getSafeJSON('winebox_neuro_evaluations', []);
+        const latestEvaluation = Array.isArray(evaluations) && evaluations.length ? evaluations[0] : null;
+        let profile = latestEvaluation && latestEvaluation.perfil ? latestEvaluation.perfil : null;
         if (eligible) {
             try {
-                if (typeof calculateNeuroProfile === 'function') profile = calculateNeuroProfile();
+                if (typeof calculateNeuroProfile === 'function') {
+                    profile = calculateNeuroProfile() || profile;
+                }
             } catch (e) {
                 console.warn('⚠️ Aura: no se pudo calcular el perfil:', e);
             }
@@ -12423,6 +13692,13 @@ function executeModalAction(action) {
             }
         }
 
+        // En consola no hay botón de Aura: subimos los avisos para que no
+        // tapen el botón Home.
+        if (document.body.classList.contains('dockbar-hidden')) {
+            left = 16;
+            bottom = Math.max(bottom, 92);
+        }
+
         stack.style.width = width + 'px';
         stack.style.left = left + 'px';
         stack.style.bottom = bottom + 'px';
@@ -12451,7 +13727,9 @@ function executeModalAction(action) {
         const opts = options || {};
         const stack = document.getElementById('auraToastStack');
         if (!stack) return null;
-        if (!opts.force && !getAuraSettings().enabled) return null;
+        const auraSettings = getAuraSettings();
+        if (!opts.force && !auraSettings.enabled) return null;
+        if (!opts.force && opts.category && auraSettings[opts.category] === false) return null;
 
         const state = getAuraState();
         if (opts.id && state.shown[opts.id]) return null;
@@ -12488,7 +13766,7 @@ function executeModalAction(action) {
 
         const cta = document.createElement('span');
         cta.className = 'aura-toast-cta';
-        cta.textContent = tAura('aura_open') + ' →';
+        cta.textContent = opts.cta || (tAura('aura_open') + ' →');
 
         content.appendChild(title);
         content.appendChild(text);
@@ -12505,7 +13783,11 @@ function executeModalAction(action) {
 
         main.addEventListener('click', function () {
             dismissAuraToast(card);
-            if (typeof openAuraApp === 'function') openAuraApp();
+            if (typeof opts.onClick === 'function') {
+                opts.onClick();
+            } else if (typeof openAuraApp === 'function') {
+                openAuraApp();
+            }
         });
 
         close.addEventListener('click', function (event) {
@@ -12534,13 +13816,8 @@ function executeModalAction(action) {
         const now = Date.now();
 
         if (trigger === 'load') {
-            try {
-                if (sessionStorage.getItem(SESSION_GREET_KEY) === '1') return;
-            } catch (e) { /* sessionStorage puede no estar disponible */ }
-            if (state.last.greet && (now - state.last.greet) < 60 * 60 * 1000) {
-                try { sessionStorage.setItem(SESSION_GREET_KEY, '1'); } catch (e) {}
-                return;
-            }
+            // Saludar siempre al iniciar WineBOX, una vez por carga.
+            if (greetedThisLoad) return;
         } else if (trigger === 'open') {
             if (state.last.greet && (now - state.last.greet) < 8 * 60 * 1000) return;
         }
@@ -12567,15 +13844,13 @@ function executeModalAction(action) {
             const freshState = getAuraState();
             freshState.last.greet = now;
             saveAuraState(freshState);
-            if (trigger === 'load') {
-                try { sessionStorage.setItem(SESSION_GREET_KEY, '1'); } catch (e) {}
-            }
+            if (trigger === 'load') greetedThisLoad = true;
         }
     }
 
     function showProgressMessage(ctx) {
         const state = getAuraState();
-        if (!canShowForPeriod(state, 'progress', 2 * 60 * 60 * 1000, ctx.windowStart)) return;
+        if (!canShowForPeriod(state, 'progress', 45 * 60 * 1000, ctx.windowStart)) return;
 
         const suggestion = pickSuggestion(ctx.profile, null);
         const evaluations = getSafeJSON('winebox_neuro_evaluations', []);
@@ -12584,6 +13859,7 @@ function executeModalAction(action) {
         const periodKey = ctx.windowStart ? String(ctx.windowStart) : 'all';
         const card = showAuraMessage({
             id: 'progress-' + periodKey + '-' + todayKey(),
+            category: 'followups',
             title: tAura('aura_progress_title'),
             body: fmt(tAura(bodyKey), {
                 min: Math.floor(ctx.windowSeconds / 60),
@@ -12601,7 +13877,7 @@ function executeModalAction(action) {
     function showVarietyMessage(ctx) {
         const state = getAuraState();
         if (!ctx.top || !ctx.todaySeconds) return;
-        if (!canShow(state, 'variety', 3 * 60 * 60 * 1000)) return;
+        if (!canShow(state, 'variety', 90 * 60 * 1000)) return;
 
         const pct = Math.round((ctx.top.duration / ctx.todaySeconds) * 100);
         if (pct < 65) return;
@@ -12609,6 +13885,7 @@ function executeModalAction(action) {
         const suggestion = pickSuggestion(ctx.profile, ctx.top.name);
         const card = showAuraMessage({
             id: 'variety-' + todayKey(),
+            category: 'recommendations',
             title: tAura('aura_variety_title'),
             body: fmt(tAura('aura_variety_body'), {
                 pct: pct,
@@ -12639,12 +13916,123 @@ function executeModalAction(action) {
 
         const card = showAuraMessage({
             id: 'first-ready',
+            category: 'followups',
             title: tAura('aura_first_ready_title'),
-            body: tAura('aura_first_ready_body')
+            body: tAura('aura_first_ready_body'),
+            cta: tAura('aura_view_analysis') + ' →',
+            onClick: function () {
+                if (typeof openNeuroScreening === 'function') openNeuroScreening();
+            }
         });
         if (card) {
             const fresh = getAuraState();
             fresh.flags.firstReady = true;
+            saveAuraState(fresh);
+            return true;
+        }
+        return false;
+    }
+
+    function showReportReady(evaluation) {
+        const profile = evaluation && evaluation.perfil ? evaluation.perfil : null;
+        const pattern = profile && profile.patron ? profile.patron : '';
+        const card = showAuraMessage({
+            id: 'report-ready-' + ((evaluation && evaluation.fecha) || Date.now()),
+            category: 'followups',
+            title: tAura('aura_report_ready_title'),
+            body: fmt(tAura('aura_report_ready_body'), { profile: pattern }),
+            cta: tAura('aura_view_report') + ' →',
+            onClick: function () {
+                if (typeof openNeuroScreening === 'function') openNeuroScreening();
+            }
+        });
+        return !!card;
+    }
+
+    function showGuideMessage() {
+        const settings = getAuraSettings();
+        if (!settings.enabled || !settings.guides) return false;
+        const state = getAuraState();
+        if (state.flags.guideConsole) return false;
+        const card = showAuraMessage({
+            id: 'guide-console',
+            category: 'guides',
+            title: tAura('aura_guide_title'),
+            body: tAura('aura_guide_body')
+        });
+        if (card) {
+            const fresh = getAuraState();
+            fresh.flags.guideConsole = true;
+            saveAuraState(fresh);
+            return true;
+        }
+        return false;
+    }
+
+    function showCelebration(ctx, app, elapsedSeconds) {
+        const settings = getAuraSettings();
+        if (!settings.enabled || !settings.celebrations) return false;
+        const state = getAuraState();
+        const day = todayKey();
+        const candidates = [
+            { key: 'three-games', ok: ctx.todayUnique >= 3 },
+            { key: 'thirty-today', ok: ctx.todaySeconds >= 30 * 60 },
+            { key: 'sixty-today', ok: ctx.todaySeconds >= 60 * 60 },
+            { key: 'period-five', ok: ctx.windowSeconds >= 5 * 60 },
+            { key: 'long-session', ok: (elapsedSeconds || 0) >= 30 * 60 }
+        ];
+        for (let i = 0; i < candidates.length; i++) {
+            const c = candidates[i];
+            if (!c.ok) continue;
+            const id = 'congrats-' + c.key + '-' + day;
+            if (state.shown[id]) continue;
+            const card = showAuraMessage({
+                id: id,
+                category: 'celebrations',
+                title: tAura('aura_congrats_title'),
+                body: fmt(tAura('aura_congrats_body'), {
+                    min: Math.max(1, Math.floor(ctx.todaySeconds / 60)),
+                    games: Math.max(1, ctx.todayUnique),
+                    game: (app && app.name) || ''
+                })
+            });
+            if (card) {
+                const fresh = getAuraState();
+                fresh.shown[id] = Date.now();
+                saveAuraState(fresh);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function showProfileRecommendation(ctx, app) {
+        const settings = getAuraSettings();
+        if (!settings.enabled || !settings.recommendations || !ctx.profile) return false;
+        const state = getAuraState();
+        if (!canShow(state, 'reportTip', 45 * 60 * 1000)) return false;
+
+        const evaluations = getSafeJSON('winebox_neuro_evaluations', []);
+        const latest = Array.isArray(evaluations) && evaluations.length ? evaluations[0] : null;
+        const recs = latest && Array.isArray(latest.recomendaciones) ? latest.recomendaciones : [];
+        const rec = recs[0] || null;
+        const suggestion = (rec && rec.juegos && rec.juegos[0]) ||
+            pickSuggestion(ctx.profile, app ? app.name : null);
+
+        const card = showAuraMessage({
+            id: 'report-tip-' + todayKey(),
+            category: 'recommendations',
+            title: tAura('aura_recommendation_title'),
+            body: fmt(tAura('aura_recommendation_body'), {
+                profile: ctx.profile.patron || '',
+                recommendation: (rec && rec.nombre) || tAura('aura_recommendation_default'),
+                suggestion: suggestion,
+                duration: (rec && rec.tiempo) || '15-20 min'
+            })
+        });
+        if (card) {
+            const fresh = getAuraState();
+            fresh.last.reportTip = Date.now();
             saveAuraState(fresh);
             return true;
         }
@@ -12657,6 +14045,9 @@ function executeModalAction(action) {
 
         const ctx = getAuraContext();
         if (!ctx.eligible) {
+            // Aunque el período nuevo aún no alcance el umbral, Aura lee el
+            // último informe y recomienda según el perfil cognitivo.
+            if (showProfileRecommendation(ctx, sessionApp)) return;
             // Antes del primer análisis: sugerir variedad si un juego domina,
             // o mostrar el progreso hacia los 5 minutos / 3 juegos.
             if (ctx.top && ctx.todaySeconds >= 4 * 60 && (ctx.top.duration / ctx.todaySeconds) >= 0.65) {
@@ -12671,7 +14062,7 @@ function executeModalAction(action) {
         if (showFirstReady(ctx)) return;
 
         const state = getAuraState();
-        if (!canShowForPeriod(state, 'analysis', 10 * 60 * 1000, ctx.windowStart)) return;
+        if (!canShowForPeriod(state, 'analysis', 5 * 60 * 1000, ctx.windowStart)) return;
 
         const p = ctx.profile;
         if (!p) return;
@@ -12700,6 +14091,7 @@ function executeModalAction(action) {
             : '';
         const card = showAuraMessage({
             id: 'analysis-' + Math.floor(Date.now() / (10 * 60 * 1000)),
+            category: 'recommendations',
             title: tAura('aura_analysis_title'),
             body: intro + fmt(tAura(key), { score: score, suggestion: suggestion })
         });
@@ -12721,7 +14113,7 @@ function executeModalAction(action) {
         if (!app || !app.name) return;
 
         const minutes = Math.floor(elapsedSeconds / 60);
-        if (minutes < 20) return;
+        if (minutes < 15) return;
 
         const state = getAuraState();
         const day = todayKey();
@@ -12732,9 +14124,10 @@ function executeModalAction(action) {
         const id40 = 'long40-' + day + '-' + periodKey + '-' + app.name;
         const now = Date.now();
 
-        if (minutes >= 40 && !state.shown[id40]) {
+        if (minutes >= 30 && !state.shown[id40]) {
             const card = showAuraMessage({
                 id: id40,
+                category: 'recommendations',
                 title: tAura('aura_long_title'),
                 body: fmt(tAura('aura_long_body_urgent'), { min: minutes, game: app.name })
             });
@@ -12744,9 +14137,10 @@ function executeModalAction(action) {
                 fresh.last.long = now;
                 saveAuraState(fresh);
             }
-        } else if (minutes >= 20 && !state.shown[id20]) {
+        } else if (minutes >= 15 && !state.shown[id20]) {
             const card = showAuraMessage({
                 id: id20,
+                category: 'recommendations',
                 title: tAura('aura_long_title'),
                 body: fmt(tAura('aura_long_body'), { min: minutes, game: app.name })
             });
@@ -12767,6 +14161,9 @@ function executeModalAction(action) {
         // Si acabamos de mostrar el aviso de sesión larga, no añadir otro
         // mensaje inmediatamente encima: se analizará en la próxima sesión.
         if (state.last.long && (Date.now() - state.last.long) < 5 * 60 * 1000) return;
+
+        const ctx = getAuraContext();
+        if (showCelebration(ctx, app, elapsedSeconds)) return;
 
         analyzeAfterSession(app, elapsedSeconds);
     }
@@ -12854,6 +14251,10 @@ function executeModalAction(action) {
         syncCheck('showRunningIndicators', showRunningIndicators);
         syncCheck('auraEnabled', saved.auraEnabled !== false);
         syncCheck('auraGreeting', saved.auraGreeting !== false);
+        syncCheck('auraRecommendations', saved.auraRecommendations !== false);
+        syncCheck('auraGuides', saved.auraGuides !== false);
+        syncCheck('auraFollowups', saved.auraFollowups !== false);
+        syncCheck('auraCelebrations', saved.auraCelebrations !== false);
 
         const languageSelect = document.getElementById('languageSelect');
         if (languageSelect && saved.language) {
@@ -12979,6 +14380,24 @@ function executeModalAction(action) {
         observer.observe(startupScreen, { attributes: true, attributeFilter: ['class', 'style'] });
     }
 
+    function scheduleGuideMessage() {
+        const startupScreen = document.getElementById('startupScreen');
+        const run = function () { setTimeout(showGuideMessage, 2500); };
+        const visible = startupScreen && !startupScreen.classList.contains('hidden') &&
+            window.getComputedStyle(startupScreen).display !== 'none';
+        if (!visible) {
+            setTimeout(showGuideMessage, 4500);
+            return;
+        }
+        const observer = new MutationObserver(function () {
+            if (startupScreen.classList.contains('hidden') || startupScreen.style.display === 'none') {
+                observer.disconnect();
+                run();
+            }
+        });
+        observer.observe(startupScreen, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+
     function initAuraAssistant() {
         try {
             applyWineboxPreferences(getSafeJSON(STORAGE_SETTINGS, {}) || {});
@@ -12989,6 +14408,7 @@ function executeModalAction(action) {
         initAuraSettingsButtons();
         initTaskbarReveal();
         scheduleGreeting();
+        scheduleGuideMessage();
 
         window.addEventListener('resize', positionAuraStack);
         window.addEventListener('orientationchange', function () {
@@ -13017,6 +14437,7 @@ function executeModalAction(action) {
         onSessionTick: onSessionTick,
         onSessionEnd: onSessionEnd,
         greet: showGreeting,
+        onEvaluationGenerated: showReportReady,
         showTest: function () {
             showAuraMessage({
                 title: tAura('aura_test_title'),

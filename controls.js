@@ -824,6 +824,14 @@
             return;
         }
 
+        const profileWindow = document.getElementById('profileWindow');
+        if (profileWindow && profileWindow.classList.contains('active')) {
+            if (action === 'back' || action === 'menu' || action === 'aux1') {
+                syntheticKey('Escape');
+            }
+            return;
+        }
+
         const launcherOpen = (function () {
             const launcher = document.getElementById('launcher');
             return !!launcher && launcher.classList.contains('open');
