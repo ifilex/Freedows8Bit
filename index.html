@@ -8792,8 +8792,11 @@ function goBackInApp() {
 }
 
 function isRetroClientApp(app) {
-    return !!(app && (app.retroClient === true ||
-        (typeof app.link === 'string' && /^emulator\.html\?/.test(app.link))));
+    if (!app || typeof app.link !== 'string') return false;
+    // Aceptar el cliente local y la ruta absoluta oficial de winebox.cloud,
+    // necesaria para el wrapper Android. Rechazar rutas viejas del store.
+    return /^emulator\.html\?/.test(app.link) ||
+        /^https:\/\/(?:www\.)?winebox\.cloud\/emulator\.html\?/.test(app.link);
 }
 
 function loadAppsData() {
@@ -8801,7 +8804,9 @@ function loadAppsData() {
     // sin recompilar WineBOX. Si no hay conexión, se usa la copia local como
     // respaldo para que el escritorio siga funcionando offline.
     const REMOTE_APPS_SRC = 'https://ifilex.github.io/WineBOX-Store/apps-data.js?t=' + Date.now();
-    const LOCAL_APPS_SRC = 'apps-data.js';
+    const LOCAL_APPS_SRC = (location.protocol === 'file:')
+        ? 'apps-data.js'
+        : ('apps-data.js?t=' + Date.now());
 
     if (window.appData && Array.isArray(window.appData) && window.appData.length > 0) {
         console.log('✅ appData already loaded in window:', window.appData.length, 'applications');
@@ -10483,6 +10488,19 @@ function handleProgmanMessage(event) {
     }
 }
 window.addEventListener('message', handleProgmanMessage);
+
+// El cliente de emulación puede estar en otro origen (wrapper Android o
+// winebox.cloud). Cerrar la ventana correcta mediante postMessage.
+window.addEventListener('message', function (event) {
+    const data = event.data;
+    if (!data || data.type !== 'WINEBOX_CLOSE_CLIENT') return;
+    const target = taskManager.openWindows.find(function (w) {
+        return w && w.iframe && w.iframe.contentWindow === event.source;
+    });
+    if (target) {
+        closeWindow(target.id);
+    }
+});
 
 /**
  * Pide a Program Manager (si está abierto) que recargue sus accesos directos
