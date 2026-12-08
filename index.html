@@ -1771,6 +1771,7 @@ function getLocalizedDescription(app) {
  .app-info { padding: 15px; }
  .app-title { font-size: 16px; font-weight: bold; margin-bottom: 5px; }
  .app-category { color: #ccc; margin-bottom: 5px; font-size: 12px; }
+ .app-rom-status { display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 5px; font-size: 10px; color: #ffb3b3; background: rgba(190, 40, 40, .18); border: 1px solid rgba(255, 90, 90, .3); }
  .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.9); }
  .modal-content { background-color: #181818; margin: 5% auto; padding: 20px; border-radius: 8px; max-width: 800px; width: 90%; position: relative; }
  .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; position: absolute; top: 10px; right: 15px; z-index: 1002; }
@@ -8790,6 +8791,11 @@ function goBackInApp() {
     }
 }
 
+function isRetroClientApp(app) {
+    return !!(app && (app.retroClient === true ||
+        (typeof app.link === 'string' && /^emulator\.html\?/.test(app.link))));
+}
+
 function loadAppsData() {
     // El catálogo se mantiene centralizado en la nube para poder actualizarlo
     // sin recompilar WineBOX. Si no hay conexión, se usa la copia local como
@@ -8850,6 +8856,32 @@ function loadAppsData() {
                 .catch((localError) => {
                     console.error('❌ No se pudo cargar apps-data.js (nube ni local):', localError.message);
                     return fallbackToEmptyData();
+                });
+        })
+        .then((data) => {
+            const remoteData = Array.isArray(data) ? data : [];
+            if (remoteData.some(isRetroClientApp)) {
+                return remoteData;
+            }
+            // Unir el catálogo local de juegos retro con el catálogo remoto.
+            // Así las actualizaciones de la nube se conservan y los 2027 juegos
+            // aparecen como apps individuales con su ficha, imagen e idiomas.
+            return loadScript(LOCAL_APPS_SRC, 15000)
+                .then((localData) => {
+                    const list = Array.isArray(localData) ? localData : [];
+                    const retro = list.filter(isRetroClientApp);
+                    if (retro.length > 0) {
+                        // El apps-data local ya contiene el catálogo completo y
+                        // ordenado por nombre. Se usa tal cual para conservar el
+                        // orden final sin reordenar desde el index.
+                        console.log('🎮 Catálogo local completo y ordenado:', list.length, 'apps ·', retro.length, 'juegos');
+                        return list;
+                    }
+                    return remoteData;
+                })
+                .catch((error) => {
+                    console.warn('⚠️ No se pudo integrar el catálogo retro local:', error.message);
+                    return remoteData;
                 });
         })
         .then((data) => {
@@ -9113,12 +9145,16 @@ function displayApps(apps) {
         }
         const additionalInfo = currentCategory === 'uninstall' ? 
             '<div class="uninstall-info">Click to view details or uninstall</div>' : '';
+        const romStatus = (app.romAvailable === false)
+            ? '<div class="app-rom-status">⚠ ' + t('rom_unavailable') + '</div>'
+            : '';
         appCard.innerHTML = `
-            <img src="${app.image}" alt="${app.name}" class="app-thumbnail" 
+            <img src="${app.image}" alt="${app.name}" class="app-thumbnail" loading="lazy" decoding="async" 
                  onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0CveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjMzMzMzMzIi8+Cjx0ZXh0IHg9IjEwMCIgeT0iMTAwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+QXBwPC90ZXh0Pgo8L3N2Zz4K'">
             <div class="app-info">
                 <div class="app-title">${app.name}</div>
                 <div class="app-category">${app.category}</div>
+                ${romStatus}
                 ${additionalInfo}
             </div>
         `;
@@ -9806,6 +9842,9 @@ function createAppWindow(appName, appTitle, appIcon, appType, shortcutId, url) {
     iframe.className = 'app-window';
     iframe.id = `${windowId}-iframe`;
     iframe.sandbox = 'allow-same-origin allow-scripts allow-popups allow-forms allow-modals allow-downloads';
+    // Necesario para emuladores, fullscreen y mandos dentro de la app.
+    iframe.setAttribute('allow', 'fullscreen; gamepad; autoplay; clipboard-write');
+    iframe.setAttribute('allowfullscreen', '');
     
     if (appType === 'zip') {
         iframe.src = `http://winebox.cloud/accesories/wine.html?app=${appName}&p=${appName}.exe`;
@@ -12654,6 +12693,7 @@ profile_save: "Save profile",
 profile_saved: "Profile saved",
 profile_close: "Close",
 profile_avatar_alt: "Profile",
+rom_unavailable: "ROM unavailable",
             settings_aura_preview_title: "This is what a message looks like",
             settings_aura_preview_text: "Aura will warn you here when it is better to shorten a session or change games.",
             settings_aura_open: "Open Aura",
@@ -12764,6 +12804,7 @@ profile_save: "Guardar perfil",
 profile_saved: "Perfil guardado",
 profile_close: "Cerrar",
 profile_avatar_alt: "Perfil",
+rom_unavailable: "ROM no disponible",
             settings_aura_preview_title: "Así se verá un mensaje",
             settings_aura_preview_text: "Aura te avisará aquí cuando convenga acortar una sesión o cambiar de juego.",
             settings_aura_open: "Abrir Aura",
@@ -12874,6 +12915,7 @@ profile_save: "Enregistrer le profil",
 profile_saved: "Profil enregistré",
 profile_close: "Fermer",
 profile_avatar_alt: "Profil",
+rom_unavailable: "ROM indisponible",
             settings_aura_preview_title: "Voici à quoi ressemble un message",
             settings_aura_preview_text: "Aura vous préviendra ici lorsqu'il vaudra mieux raccourcir une session ou changer de jeu.",
             settings_aura_open: "Ouvrir Aura",
@@ -12984,6 +13026,7 @@ profile_save: "Profil speichern",
 profile_saved: "Profil gespeichert",
 profile_close: "Schließen",
 profile_avatar_alt: "Profil",
+rom_unavailable: "ROM nicht verfügbar",
             settings_aura_preview_title: "So sieht eine Nachricht aus",
             settings_aura_preview_text: "Aura meldet sich hier, wenn es besser ist, eine Sitzung zu verkürzen oder das Spiel zu wechseln.",
             settings_aura_open: "Aura öffnen",
@@ -13094,6 +13137,7 @@ profile_save: "Guardar perfil",
 profile_saved: "Perfil guardado",
 profile_close: "Fechar",
 profile_avatar_alt: "Perfil",
+rom_unavailable: "ROM indisponível",
             settings_aura_preview_title: "É assim que uma mensagem aparece",
             settings_aura_preview_text: "A Aura avisa-te aqui quando for melhor encurtar uma sessão ou mudar de jogo.",
             settings_aura_open: "Abrir Aura",
@@ -13204,6 +13248,7 @@ profile_save: "Сохранить профиль",
 profile_saved: "Профиль сохранён",
 profile_close: "Закрыть",
 profile_avatar_alt: "Профиль",
+rom_unavailable: "ROM недоступна",
             settings_aura_preview_title: "Так выглядит сообщение",
             settings_aura_preview_text: "Aura предупредит здесь, когда лучше сократить сеанс или сменить игру.",
             settings_aura_open: "Открыть Aura",
@@ -13314,6 +13359,7 @@ profile_save: "保存个人资料",
 profile_saved: "个人资料已保存",
 profile_close: "关闭",
 profile_avatar_alt: "个人资料",
+rom_unavailable: "ROM 不可用",
             settings_aura_preview_title: "消息大致长这样",
             settings_aura_preview_text: "当适合缩短会话或更换游戏时，Aura 会在这里提醒你。",
             settings_aura_open: "打开 Aura",
@@ -13424,6 +13470,7 @@ profile_save: "プロフィールを保存",
 profile_saved: "プロフィールを保存しました",
 profile_close: "閉じる",
 profile_avatar_alt: "プロフィール",
+rom_unavailable: "ROM 利用不可",
             settings_aura_preview_title: "メッセージの表示例",
             settings_aura_preview_text: "セッションを短くするか、ゲームを変えたほうがよいときに、ここで知らせます。",
             settings_aura_open: "Aura を開く",
