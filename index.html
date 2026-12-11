@@ -8796,7 +8796,8 @@ function isRetroClientApp(app) {
     // Aceptar el cliente local y la ruta absoluta oficial de winebox.cloud,
     // necesaria para el wrapper Android. Rechazar rutas viejas del store.
     return /^emulator\.html\?/.test(app.link) ||
-        /^https:\/\/(?:www\.)?winebox\.cloud\/emulator\.html\?/.test(app.link);
+        /^https:\/\/(?:www\.)?winebox\.cloud\/emulator\.html\?/.test(app.link) ||
+        /^https:\/\/binbashbanana\.github\.io\/webretro\/\?/.test(app.link);
 }
 
 function loadAppsData() {
@@ -8865,12 +8866,9 @@ function loadAppsData() {
         })
         .then((data) => {
             const remoteData = Array.isArray(data) ? data : [];
-            if (remoteData.some(isRetroClientApp)) {
-                return remoteData;
-            }
-            // Unir el catálogo local de juegos retro con el catálogo remoto.
-            // Así las actualizaciones de la nube se conservan y los 2027 juegos
-            // aparecen como apps individuales con su ficha, imagen e idiomas.
+            // El catálogo curado local (WineBOX-Store/apps-data.js) es la fuente
+            // clínica: puede tener juegos retirados a propósito. Se prefiere
+            // siempre que tenga el catálogo retro, aunque la nube tenga otra copia.
             return loadScript(LOCAL_APPS_SRC, 15000)
                 .then((localData) => {
                     const list = Array.isArray(localData) ? localData : [];
