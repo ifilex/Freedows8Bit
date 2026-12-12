@@ -6,13 +6,17 @@
 // - Recursos estáticos propios: caché rápida con revalidación en segundo plano.
 // No depende de Workbox ni de ningún CDN: funciona offline desde la primera visita.
 
-const CACHE_NAME = 'winebox-shell-v1.1.7';
+const CACHE_NAME = 'winebox-shell-v1.2.0';
 const APP_SHELL = [
   './',
   './index.html',
   './progman.html',
   './aura.html',
+  './webretro.html',
+  './webretro-controls.css',
+  './webretro-controls.js',
   './controls.js',
+  './input-driver.js',
   './manifest.json',
   './assets/index-jAaQKi6P.js',
   './assets/index-Cy_VAyL1.css'
@@ -56,8 +60,11 @@ self.addEventListener('fetch', (event) => {
   const isHtml = url.pathname === '/' ||
     url.pathname.endsWith('/index.html') ||
     url.pathname.endsWith('/progman.html') ||
-    url.pathname.endsWith('/aura.html');
+    url.pathname.endsWith('/aura.html') ||
+    url.pathname.endsWith('/webretro.html');
   const isLiveCode = url.pathname.endsWith('/controls.js') ||
+    url.pathname.endsWith('/webretro-controls.js') ||
+    url.pathname.endsWith('/input-driver.js') ||
     url.pathname.endsWith('/main.js');
 
   if (isNavigation || isHtml || isLiveCode) {

@@ -593,6 +593,9 @@
 
     function showHud(action) {
         if (!hintsEnabled) return;
+        // Dentro de una app el driver nativo muestra el panel compacto;
+        // no tapar el juego con la barra de ayuda.
+        if (typeof taskManager !== 'undefined' && taskManager && taskManager.activeWindowId) return;
         const hud = document.getElementById('gamepadHud');
         if (!hud) return;
 
@@ -1069,7 +1072,6 @@
         pageState = { up: 0, down: 0, stick: 0 };
         previousCombo = false;
         updateStatusUI();
-        showHud(null);
         console.log('🎮 Mando conectado:', pad.id, '· mapping:', pad.mapping);
     }
 

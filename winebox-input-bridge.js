@@ -65,9 +65,9 @@
     return event;
   }
 
-  function mouseEvent(type, button, down) {
-    var x = window.innerWidth / 2;
-    var y = window.innerHeight / 2;
+  function mouseEvent(type, button, down, x, y) {
+    x = typeof x === 'number' ? x : window.innerWidth / 2;
+    y = typeof y === 'number' ? y : window.innerHeight / 2;
     var ev;
     try {
       ev = new MouseEvent(type, {
@@ -90,32 +90,75 @@
     try { el.dispatchEvent(ev); } catch (e) {}
   }
 
+  var cursorX = window.innerWidth / 2;
+  var cursorY = window.innerHeight / 2;
+
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+  function pointTarget(x, y) {
+    try {
+      var el = document.elementFromPoint(x, y);
+      if (el) return el;
+    } catch (e) {}
+    return target();
+  }
+
   function dispatchMouse(msg) {
-    var el = target();
     var dx = Number(msg.dx) || 0;
     var dy = Number(msg.dy) || 0;
     if (!dx && !dy) return;
+    cursorX = clamp(cursorX + dx, 0, window.innerWidth - 1);
+    cursorY = clamp(cursorY + dy, 0, window.innerHeight - 1);
+    var el = pointTarget(cursorX, cursorY);
     var ev;
     try {
       ev = new MouseEvent('mousemove', {
         bubbles: true,
         cancelable: true,
         view: window,
-        clientX: window.innerWidth / 2,
-        clientY: window.innerHeight / 2
+        clientX: cursorX,
+        clientY: cursorY
       });
       Object.defineProperty(ev, 'movementX', { value: dx });
       Object.defineProperty(ev, 'movementY', { value: dy });
     } catch (e) { return; }
     try { el.dispatchEvent(ev); } catch (e) {}
+    try {
+      if (typeof PointerEvent === 'function') {
+        var pe = new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true, view: window,
+          pointerId: 1, pointerType: 'mouse', isPrimary: true,
+          clientX: cursorX, clientY: cursorY
+        });
+        Object.defineProperty(pe, 'movementX', { value: dx });
+        Object.defineProperty(pe, 'movementY', { value: dy });
+        el.dispatchEvent(pe);
+      }
+    } catch (e) {}
   }
 
   function dispatchClick(msg) {
     var button = msg.button === 2 ? 2 : 0;
-    var ev = mouseEvent(msg.down ? 'mousedown' : 'mouseup', button, !!msg.down);
-    if (!ev) return;
-    var el = target();
-    try { el.dispatchEvent(ev); } catch (e) {}
+    var down = !!msg.down;
+    var el = pointTarget(cursorX, cursorY);
+    var ev = mouseEvent(down ? 'mousedown' : 'mouseup', button, down, cursorX, cursorY);
+    if (ev) {
+      try { el.dispatchEvent(ev); } catch (e) {}
+    }
+    try {
+      if (typeof PointerEvent === 'function') {
+        var pe = new PointerEvent(down ? 'pointerdown' : 'pointerup', {
+          bubbles: true, cancelable: true, view: window,
+          pointerId: 1, pointerType: 'mouse', isPrimary: true,
+          button: button, buttons: down ? (button === 2 ? 2 : 1) : 0,
+          clientX: cursorX, clientY: cursorY
+        });
+        el.dispatchEvent(pe);
+      }
+    } catch (e) {}
+    if (!down && button === 0) {
+      try { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: cursorX, clientY: cursorY })); } catch (e) {}
+    }
   }
 
   window.addEventListener('message', function (event) {

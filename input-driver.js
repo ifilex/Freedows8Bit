@@ -32,9 +32,11 @@
   };
 
   var enabled = true;
+  var savedLayout = 'auto';
   try {
     var settings = JSON.parse(localStorage.getItem('wineboxSettings') || '{}');
     if (settings.inputDriverEnabled === false) enabled = false;
+    if (settings.inputDriverLayout === 'game' || settings.inputDriverLayout === 'desktop') savedLayout = settings.inputDriverLayout;
   } catch (e) {}
 
   var keySources = {};
@@ -42,10 +44,15 @@
   var device = null;
   var padIndex = null;
   var targetKey = '';
+  var mouseX = 0;
+  var mouseY = 0;
+  var layoutOverride = savedLayout !== 'auto' ? savedLayout : null;
   var lastTime = 0;
-  var hud = null;
-  var hudTimer = null;
-  var lastHudText = '';
+  var widget = null;
+  var widgetButton = null;
+  var widgetPanel = null;
+  var widgetIdleTimer = null;
+  var widgetOpen = false;
 
   function getPads() {
     try { return navigator.getGamepads ? Array.prototype.slice.call(navigator.getGamepads()).filter(Boolean) : []; }
@@ -78,7 +85,7 @@
     // En Windows táctil y pantalla de handheld, usar el perfil Legion.
     if (type === 'xbox' && /windows/.test(ua) &&
         (navigator.maxTouchPoints || 0) > 0 &&
-        window.screen && window.screen.width <= 2100 && window.screen.height <= 1400) {
+        window.screen && window.screen.width <= 2800 && window.screen.height <= 1800) {
       type = 'legion';
       label = 'Legion Go / Windows handheld';
     }
@@ -117,6 +124,7 @@
   }
 
   function layoutFor(win) {
+    if (layoutOverride && LAYOUTS[layoutOverride]) return LAYOUTS[layoutOverride];
     var meta = appMeta(win);
     var category = meta && meta.category ? meta.category : 'apps';
     return (category === 'games' || category === 'arcade' || category === 'rts') ? LAYOUTS.game : LAYOUTS.desktop;
@@ -198,18 +206,36 @@
     if (!dx && !dy) return;
     var doc = appDocument(win);
     if (doc) {
-      var el = doc.querySelector('canvas') || doc.activeElement || doc.body;
+      var w = doc.defaultView || window;
+      var maxX = w.innerWidth ? w.innerWidth - 1 : 0;
+      var maxY = w.innerHeight ? w.innerHeight - 1 : 0;
+      mouseX = Math.max(0, Math.min(maxX, mouseX + dx));
+      mouseY = Math.max(0, Math.min(maxY, mouseY + dy));
+      var el = null;
+      try { el = doc.elementFromPoint(mouseX, mouseY); } catch (e) {}
+      if (!el) el = doc.querySelector('canvas') || doc.activeElement || doc.body;
       var ev;
       try {
         ev = new MouseEvent('mousemove', {
-          bubbles: true, cancelable: true, view: doc.defaultView,
-          clientX: (doc.defaultView ? doc.defaultView.innerWidth : 0) / 2,
-          clientY: (doc.defaultView ? doc.defaultView.innerHeight : 0) / 2
+          bubbles: true, cancelable: true, view: w,
+          clientX: mouseX, clientY: mouseY
         });
         Object.defineProperty(ev, 'movementX', { value: dx });
         Object.defineProperty(ev, 'movementY', { value: dy });
       } catch (e) { return; }
       try { el.dispatchEvent(ev); } catch (e) {}
+      try {
+        if (typeof PointerEvent === 'function') {
+          var pe = new PointerEvent('pointermove', {
+            bubbles: true, cancelable: true, view: w,
+            pointerId: 1, pointerType: 'mouse', isPrimary: true,
+            clientX: mouseX, clientY: mouseY
+          });
+          Object.defineProperty(pe, 'movementX', { value: dx });
+          Object.defineProperty(pe, 'movementY', { value: dy });
+          el.dispatchEvent(pe);
+        }
+      } catch (e) {}
       return;
     }
     postToApp(win, { type: 'WB_MOUSE', dx: dx, dy: dy });
@@ -218,18 +244,33 @@
   function dispatchClick(win, button, down) {
     var doc = appDocument(win);
     if (doc) {
-      var el = doc.querySelector('canvas') || doc.activeElement || doc.body;
-      var x = (doc.defaultView ? doc.defaultView.innerWidth : 0) / 2;
-      var y = (doc.defaultView ? doc.defaultView.innerHeight : 0) / 2;
+      var w = doc.defaultView || window;
+      var el = null;
+      try { el = doc.elementFromPoint(mouseX, mouseY); } catch (e) {}
+      if (!el) el = doc.querySelector('canvas') || doc.activeElement || doc.body;
       var ev;
       try {
         ev = new MouseEvent(down ? 'mousedown' : 'mouseup', {
-          bubbles: true, cancelable: true, view: doc.defaultView,
+          bubbles: true, cancelable: true, view: w,
           button: button, buttons: down ? (button === 2 ? 2 : 1) : 0,
-          clientX: x, clientY: y
+          clientX: mouseX, clientY: mouseY
         });
       } catch (e) { return; }
       try { el.dispatchEvent(ev); } catch (e) {}
+      try {
+        if (typeof PointerEvent === 'function') {
+          var pe = new PointerEvent(down ? 'pointerdown' : 'pointerup', {
+            bubbles: true, cancelable: true, view: w,
+            pointerId: 1, pointerType: 'mouse', isPrimary: true,
+            button: button, buttons: down ? (button === 2 ? 2 : 1) : 0,
+            clientX: mouseX, clientY: mouseY
+          });
+          el.dispatchEvent(pe);
+        }
+      } catch (e) {}
+      if (!down && button === 0) {
+        try { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: w, clientX: mouseX, clientY: mouseY })); } catch (e) {}
+      }
       return;
     }
     postToApp(win, { type: 'WB_CLICK', button: button, down: down });
@@ -279,6 +320,24 @@
     });
   }
 
+  function buttonValue(pad, index) {
+    var b = pad.buttons && pad.buttons[index];
+    if (!b) return 0;
+    if (typeof b.value === 'number') return Math.max(b.pressed ? 1 : 0, b.value);
+    return b.pressed ? 1 : 0;
+  }
+
+  function triggerValue(pad, index) {
+    var v = buttonValue(pad, index);
+    if (v > 0.12) return v;
+    // Algunos mandos genéricos exponen los gatillos como ejes 4/5.
+    if (pad.axes && pad.axes.length > 5 && !String(pad.mapping || '').includes('standard')) {
+      var axis = pad.axes[index === 6 ? 4 : 5];
+      if (typeof axis === 'number') return Math.max(0, axis);
+    }
+    return 0;
+  }
+
   function processPad(pad, win, layout) {
     var dz = 0.22;
     var ax = pad.axes && pad.axes.length > 0 ? pad.axes[0] : 0;
@@ -310,8 +369,8 @@
     setKey('select', layout.select, pressed(8));
     setKey('ls', 'ShiftLeft', pressed(10));
 
-    setMouse('lt', 2, pressed(6));
-    setMouse('rt', 0, pressed(7));
+    setMouse('lt', 2, triggerValue(pad, 6) > 0.22);
+    setMouse('rt', 0, triggerValue(pad, 7) > 0.22);
     setMouse('r3', 1, pressed(11));
 
     var rx = pad.axes && pad.axes.length > 2 ? pad.axes[2] : 0;
@@ -326,20 +385,193 @@
     }
   }
 
-  function showHud(layout) {
-    if (!hud) {
-      hud = document.createElement('div');
-      hud.id = 'winebox-input-hud';
-      hud.style.cssText = 'position:fixed;right:12px;top:48px;z-index:99999;pointer-events:none;background:rgba(8,16,24,.82);color:#dcecff;border:1px solid rgba(102,192,244,.35);border-radius:7px;padding:5px 9px;font:11px "Segoe UI",system-ui,sans-serif;letter-spacing:.02em;opacity:0;transition:opacity .2s;';
-      document.body.appendChild(hud);
+  function widgetStyle() {
+    if (document.getElementById('winebox-controller-style')) return;
+    var style = document.createElement('style');
+    style.id = 'winebox-controller-style';
+    style.textContent = [
+      '#winebox-controller-widget{position:fixed;right:12px;top:44px;z-index:99998;font-family:"Segoe UI",system-ui,sans-serif}',
+      '#winebox-controller-toggle{width:34px;height:34px;border-radius:50%;border:1px solid rgba(150,200,240,.35);background:rgba(8,16,24,.28);color:#dcecff;font-size:16px;line-height:1;cursor:pointer;opacity:.18;transition:opacity .2s,background .2s;backdrop-filter:blur(2px)}',
+      '#winebox-controller-toggle:hover,#winebox-controller-toggle.open{opacity:1;background:rgba(18,32,46,.8)}',
+      '#winebox-controller-panel{display:none;position:absolute;right:0;top:40px;width:278px;background:rgba(8,16,24,.94);border:1px solid rgba(102,192,244,.38);border-radius:9px;padding:10px 11px;color:#dcecff;box-shadow:0 8px 28px rgba(0,0,0,.45)}',
+      '#winebox-controller-panel.open{display:block}',
+      '.wb-cp-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}',
+      '.wb-cp-head b{font-size:12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.wb-cp-close{width:22px;height:22px;border:0;border-radius:5px;background:rgba(255,255,255,.08);color:#dcecff;cursor:pointer;font-size:14px;line-height:1}',
+      '.wb-cp-layout{font-size:10px;color:#7fd6ff;margin-bottom:7px}',
+      '.wb-cp-row{display:flex;gap:6px;font-size:10px;line-height:1.5;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}',
+      '.wb-cp-row span:first-child{color:#9fb4c7;min-width:72px}',
+      '.wb-cp-row span:last-child{color:#eaf6ff}',
+      '.wb-cp-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}',
+      '.wb-cp-actions button{border:1px solid rgba(150,200,240,.28);background:rgba(255,255,255,.06);color:#dcecff;border-radius:5px;font-size:9px;padding:4px 6px;cursor:pointer}',
+      '.wb-cp-actions button.active{background:rgba(102,192,244,.85);color:#06111a}'
+    ].join('');
+    document.head.appendChild(style);
+  }
+
+  function mappingsFor(layout) {
+    if (layout === LAYOUTS.game) {
+      return [
+        ['Stick izq', 'WASD'],
+        ['Stick der', 'Mouse'],
+        ['Cruceta', 'Flechas'],
+        ['RT / LT', 'Clic izq / der'],
+        ['L1 / R1', 'Shift / R'],
+        ['A / B', 'Espacio / Esc'],
+        ['X / Y', 'Ctrl / E'],
+        ['Start / Select', 'Enter / Tab']
+      ];
     }
-    var text = (device ? device.label : 'Gamepad') + ' · ' + layout.label;
-    if (text === lastHudText) return;
-    lastHudText = text;
-    hud.textContent = text;
-    hud.style.opacity = '1';
-    clearTimeout(hudTimer);
-    hudTimer = setTimeout(function () { if (hud) hud.style.opacity = '0'; }, 2500);
+    return [
+      ['Stick izq', 'Flechas'],
+      ['Stick der', 'Mouse'],
+      ['Cruceta', 'Flechas'],
+      ['RT / LT', 'Clic izq / der'],
+      ['L1 / R1', 'Ctrl / Shift'],
+      ['A / B', 'Enter / Esc'],
+      ['X / Y', 'Espacio / Tab'],
+      ['Start / Select', 'Enter / Esc']
+    ];
+  }
+
+  function currentLayoutObject() {
+    var win = activeWindow();
+    return layoutFor(win || { title: '' });
+  }
+
+  function updateWidget() {
+    if (!widget) return;
+    if (!device) { widget.style.display = 'none'; return; }
+    widget.style.display = 'block';
+    var layout = currentLayoutObject();
+    if (widgetPanel) {
+      widgetPanel.querySelector('[data-wb-device]').textContent =
+        (device.label || 'Gamepad') + (device.type === 'nintendo' ? ' (Nintendo)' : '');
+      widgetPanel.querySelector('[data-wb-layout]').textContent = 'Layout: ' + layout.label;
+      var rows = widgetPanel.querySelector('[data-wb-rows]');
+      rows.innerHTML = '';
+      mappingsFor(layout).forEach(function (pair) {
+        var row = document.createElement('div');
+        row.className = 'wb-cp-row';
+        var a = document.createElement('span'); a.textContent = pair[0];
+        var b = document.createElement('span'); b.textContent = pair[1];
+        row.appendChild(a); row.appendChild(b); rows.appendChild(row);
+      });
+      widgetPanel.querySelectorAll('[data-wb-set-layout]').forEach(function (btn) {
+        var mode = btn.getAttribute('data-wb-set-layout');
+        var active = (mode === 'auto' && !layoutOverride) || (mode !== 'auto' && layoutOverride === mode);
+        btn.classList.toggle('active', active);
+      });
+      var toggle = widgetPanel.querySelector('[data-wb-toggle-driver]');
+      if (toggle) toggle.textContent = enabled ? 'Desactivar driver' : 'Activar driver';
+    }
+  }
+
+  function setWidgetIdle() {
+    if (!widgetButton) return;
+    clearTimeout(widgetIdleTimer);
+    if (!widgetOpen) {
+      widgetIdleTimer = setTimeout(function () {
+        if (widgetButton && !widgetOpen) widgetButton.style.opacity = '';
+      }, 6500);
+    }
+  }
+
+  function showWidget() {
+    if (!widget) return;
+    widget.style.display = 'block';
+    if (widgetButton) {
+      widgetButton.style.opacity = '1';
+      widgetButton.classList.remove('open');
+    }
+    setWidgetIdle();
+  }
+
+  function buildWidget() {
+    if (widget) return;
+    widgetStyle();
+    widget = document.createElement('div');
+    widget.id = 'winebox-controller-widget';
+    widgetButton = document.createElement('button');
+    widgetButton.id = 'winebox-controller-toggle';
+    widgetButton.type = 'button';
+    widgetButton.title = 'Funciones del mando';
+    widgetButton.setAttribute('aria-label', 'Funciones del mando');
+    widgetButton.textContent = '🎮';
+    widgetPanel = document.createElement('div');
+    widgetPanel.id = 'winebox-controller-panel';
+    widgetPanel.innerHTML = '<div class="wb-cp-head"><b data-wb-device>Gamepad</b><button type="button" class="wb-cp-close" aria-label="Cerrar">×</button></div>' +
+      '<div class="wb-cp-layout" data-wb-layout>Layout: Desktop</div>' +
+      '<div data-wb-rows></div>' +
+      '<div class="wb-cp-actions">' +
+      '<button type="button" data-wb-set-layout="auto">Auto</button>' +
+      '<button type="button" data-wb-set-layout="game">Juego</button>' +
+      '<button type="button" data-wb-set-layout="desktop">Escritorio</button>' +
+      '<button type="button" data-wb-toggle-driver>Desactivar driver</button>' +
+      '</div>';
+    widget.appendChild(widgetButton);
+    widget.appendChild(widgetPanel);
+    document.body.appendChild(widget);
+
+    widgetButton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      widgetOpen = !widgetOpen;
+      widgetPanel.classList.toggle('open', widgetOpen);
+      widgetButton.classList.toggle('open', widgetOpen);
+      widgetButton.style.opacity = '1';
+      if (widgetOpen) updateWidget();
+      else setWidgetIdle();
+    });
+    widgetPanel.querySelector('.wb-cp-close').addEventListener('click', function (e) {
+      e.stopPropagation();
+      widgetOpen = false;
+      widgetPanel.classList.remove('open');
+      widgetButton.classList.remove('open');
+      setWidgetIdle();
+    });
+    widgetPanel.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.addEventListener('click', function () {
+      if (!widgetOpen) return;
+      widgetOpen = false;
+      if (widgetPanel) widgetPanel.classList.remove('open');
+      if (widgetButton) {
+        widgetButton.classList.remove('open');
+        widgetButton.style.opacity = '';
+      }
+      setWidgetIdle();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && widgetOpen) {
+        widgetOpen = false;
+        if (widgetPanel) widgetPanel.classList.remove('open');
+        if (widgetButton) widgetButton.classList.remove('open');
+      }
+    });
+    widgetPanel.querySelectorAll('[data-wb-set-layout]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var mode = btn.getAttribute('data-wb-set-layout');
+        layoutOverride = mode === 'auto' ? null : mode;
+        try {
+          var s = JSON.parse(localStorage.getItem('wineboxSettings') || '{}');
+          s.inputDriverLayout = layoutOverride || 'auto';
+          localStorage.setItem('wineboxSettings', JSON.stringify(s));
+        } catch (err) {}
+        updateWidget();
+      });
+    });
+    widgetPanel.querySelector('[data-wb-toggle-driver]').addEventListener('click', function (e) {
+      e.stopPropagation();
+      setEnabled(!enabled);
+      updateWidget();
+    });
+    widget.style.display = 'none';
+  }
+
+  function showHud(layout) {
+    buildWidget();
+    showWidget();
+    updateWidget();
   }
 
   function tick() {
@@ -350,6 +582,11 @@
 
     if (!pad) {
       if (device) { releaseAll(); device = null; padIndex = null; }
+      if (widget) {
+        widget.style.display = 'none';
+        widgetOpen = false;
+        if (widgetPanel) widgetPanel.classList.remove('open');
+      }
       setTimeout(tick, 80);
       return;
     }
@@ -383,12 +620,21 @@
     if (nextTarget !== targetKey) {
       releaseAll();
       targetKey = nextTarget;
+      var targetDoc = appDocument(win);
+      if (targetDoc) {
+        var tv = targetDoc.defaultView || window;
+        mouseX = (tv.innerWidth || 800) / 2;
+        mouseY = (tv.innerHeight || 600) / 2;
+      } else {
+        mouseX = 400;
+        mouseY = 300;
+      }
       try { win.iframe.focus(); } catch (e) {}
     }
 
     var layout = layoutFor(win);
     processPad(pad, win, layout);
-    showHud(layout);
+    if (widgetOpen) updateWidget();
     setTimeout(tick, 24);
   }
 
@@ -400,6 +646,8 @@
       settings.inputDriverEnabled = enabled;
       localStorage.setItem('wineboxSettings', JSON.stringify(settings));
     } catch (e) {}
+    if (widgetButton) widgetButton.style.opacity = '';
+    updateWidget();
   }
 
   window.WineBOXInputDriver = {
@@ -413,8 +661,21 @@
         title: w && w.title,
         src: w && w.iframe && w.iframe.getAttribute('src'),
         excluded: w ? isExcluded(w) : null,
-        overlays: overlaysOpen()
+        overlays: overlaysOpen(),
+        rt: getPads()[0] ? triggerValue(getPads()[0], 7) : null,
+        lt: getPads()[0] ? triggerValue(getPads()[0], 6) : null,
+        mouse0: mouseSources[0] ? mouseSources[0].size : 0,
+        mouse2: mouseSources[2] ? mouseSources[2].size : 0
       };
+    },
+    setLayout: function (mode) {
+      layoutOverride = (mode === 'game' || mode === 'desktop') ? mode : null;
+      try {
+        var s = JSON.parse(localStorage.getItem('wineboxSettings') || '{}');
+        s.inputDriverLayout = layoutOverride || 'auto';
+        localStorage.setItem('wineboxSettings', JSON.stringify(s));
+      } catch (e) {}
+      updateWidget();
     },
     setEnabled: setEnabled,
     release: releaseAll
