@@ -8797,7 +8797,8 @@ function isRetroClientApp(app) {
     // necesaria para el wrapper Android. Rechazar rutas viejas del store.
     return /^emulator\.html\?/.test(app.link) ||
         /^https:\/\/(?:www\.)?winebox\.cloud\/emulator\.html\?/.test(app.link) ||
-        /^https:\/\/binbashbanana\.github\.io\/webretro\/\?/.test(app.link);
+        /^https:\/\/binbashbanana\.github\.io\/webretro\/\?/.test(app.link) ||
+        /^https:\/\/winebox\.cloud\/webretro\.html\?/.test(app.link);
 }
 
 function loadAppsData() {
@@ -14524,6 +14525,7 @@ aura_recommendation_default: "短いアクティブ休憩",
 })();
 </script>
 <script src="controls.js"></script>
+<script src="input-driver.js"></script>
 
 </body>
 </html>
