@@ -6,6 +6,21 @@
   if (window.__WINEBOX_INPUT_BRIDGE__) return;
   window.__WINEBOX_INPUT_BRIDGE__ = true;
 
+  // Cerrar la app desde WineBOX no debe abrir "¿abandonar página?".
+  try {
+    Object.defineProperty(window, 'onbeforeunload', {
+      configurable: true,
+      get: function () { return null; },
+      set: function () { /* ignorar */ }
+    });
+  } catch (e) {
+    try { window.onbeforeunload = null; } catch (e2) {}
+  }
+  window.addEventListener('beforeunload', function (event) {
+    try { event.stopImmediatePropagation(); } catch (e) {}
+    try { event.returnValue = null; } catch (e) {}
+  }, true);
+
   function target() {
     var canvas = document.querySelector('canvas');
     if (canvas) return canvas;
@@ -168,6 +183,9 @@
     if (data.type === 'WB_KEY') dispatchKey(data);
     else if (data.type === 'WB_MOUSE') dispatchMouse(data);
     else if (data.type === 'WB_CLICK') dispatchClick(data);
+    else if (data.type === 'WB_UNLOAD') {
+      try { window.onbeforeunload = null; } catch (e) {}
+    }
   }, false);
 
   try {

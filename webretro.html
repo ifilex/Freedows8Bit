@@ -20,6 +20,35 @@
 		<link rel="manifest" href="https://cdn.jsdelivr.net/gh/BinBashBanana/webretro@6.5/manifest.json">
 		<link rel="canonical" href="https://binbashbanana.github.io/webretro/">
 		<link rel="dns-prefetch" href="https://cdn.jsdelivr.net/">
+		<script>
+			/* Android WebView: WebRetro muestra un alert nativo
+			   "Best performance on Chrome!" cuando no existe window.chrome.
+			   No es un error real: WebView es Chromium. Se filtra solo ese aviso. */
+			(function () {
+				var nativeAlert = window.alert;
+				window.alert = function (message) {
+					if (/Best performance on Chrome/i.test(String(message || ''))) return;
+					return nativeAlert.apply(window, arguments);
+				};
+			})();
+			/* WebRetro instala onbeforeunload para preguntar si abandonar.
+			   En WineBOX cerrar la app no debe abrir ese diálogo. */
+			(function () {
+				try {
+					Object.defineProperty(window, 'onbeforeunload', {
+						configurable: true,
+						get: function () { return null; },
+						set: function () { /* ignorar */ }
+					});
+				} catch (e) {
+					try { window.onbeforeunload = null; } catch (e2) {}
+				}
+				window.addEventListener('beforeunload', function (event) {
+					try { event.stopImmediatePropagation(); } catch (e) {}
+					try { event.returnValue = null; } catch (e) {}
+				}, true);
+			})();
+		</script>
 	</head>
 	<body>
 		<div class="main" id="mainarea">

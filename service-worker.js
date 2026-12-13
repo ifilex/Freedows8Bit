@@ -6,7 +6,7 @@
 // - Recursos estáticos propios: caché rápida con revalidación en segundo plano.
 // No depende de Workbox ni de ningún CDN: funciona offline desde la primera visita.
 
-const CACHE_NAME = 'winebox-shell-v1.2.0';
+const CACHE_NAME = 'winebox-shell-v1.2.2';
 const APP_SHELL = [
   './',
   './index.html',
