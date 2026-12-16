@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>WineBOX EmulatorJS</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #game {
+      width: 100%;
+      height: 100%;
+    }
+    body.hide-ejs-touch .ejs-gamepad {
+      display: none !important;
+    }
+    .wb-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0b0f17;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .wb-card {
+      max-width: 440px;
+      width: 100%;
+      background: #141a24;
+      border: 1px solid #2a3950;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .wb-card h2 {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #66c0f4;
+    }
+    .wb-card p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #b8c4d0;
+      margin-bottom: 16px;
+    }
+    .wb-btn {
+      display: inline-block;
+      background: #66c0f4;
+      color: #0b0f17;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .wb-btn:hover {
+      filter: brightness(1.08);
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var core = params.get('core') || 'nes';
+      var romUrl = params.get('rom') || '';
+      var localGameId = params.get('localGameId') || '';
+      var gameName = params.get('name') || 'WineBOX Game';
+      var hideTouch = params.get('hideTouch') === '1';
+      var threads = params.get('threads') === '1';
+
+      function notifyParent(payload) {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(payload, '*');
+          }
+        } catch (e) {}
+      }
+
+      // Guard third-party blocked localStorage / indexedDB in embedded preview iframes (Chrome Incognito, Safari, Brave)
+      try {
+        var testKey = '__wb_ejs_ls_test__';
+        window.localStorage.setItem(testKey, '1');
+        window.localStorage.removeItem(testKey);
+      } catch (e) {
+        window.EJS_disableLocalStorage = true;
+        try {
+          var memStore = {};
+          var memLocalStorage = {
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; },
+            setItem: function (k, v) { memStore[String(k)] = String(v); },
+            removeItem: function (k) { delete memStore[String(k)]; },
+            clear: function () { memStore = {}; },
+            key: function (i) { var keys = Object.keys(memStore); return keys[i] || null; },
+            get length() { return Object.keys(memStore).length; }
+          };
+          Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            get: function () { return memLocalStorage; }
+          });
+        } catch (defineLsErr) {}
+      }
+      try {
+        if (!window.indexedDB) {
+          window.EJS_disableDatabases = true;
+        }
+      } catch (e) {
+        window.EJS_disableDatabases = true;
+        try {
+          Object.defineProperty(window, 'indexedDB', {
+            configurable: true,
+            get: function () { return null; }
+          });
+        } catch (defineIdbErr) {}
+      }
+
+      // Guard against EmulatorJS cores (e.g. mgba-legacy) whose WASM table lacks reset_cheat
+      try {
+        var wrapProtoMethod = function (ctor, methodName) {
+          if (!ctor || !ctor.prototype || typeof ctor.prototype[methodName] !== 'function') return;
+          if (ctor.prototype[methodName].__wbGuarded) return;
+          var orig = ctor.prototype[methodName];
+          var wrapped = function () {
+            try {
+              return orig.apply(this, arguments);
+            } catch (err) {
+              console.warn('[WineBOX] Ignored non-fatal ' + methodName + ' error:', err && err.message ? err.message : err);
+            }
+          };
+          wrapped.__wbGuarded = true;
+          ctor.prototype[methodName] = wrapped;
+        };
+        var defineGuardedGlobal = function (propName, methodName) {
+          var currentVal = window[propName];
+          if (currentVal) wrapProtoMethod(currentVal, methodName);
+          Object.defineProperty(window, propName, {
+            configurable: true,
+            set: function (val) {
+              currentVal = val;
+              wrapProtoMethod(val, methodName);
+            },
+            get: function () {
+              return currentVal;
+            }
+          });
+        };
+        defineGuardedGlobal('EJS_GameManager', 'resetCheat');
+        defineGuardedGlobal('EmulatorJS', 'updateCheatUI');
+      } catch (e) {}
+
+      // Guard WakeLock so nested iframes with restrictive Permissions-Policy do not throw pageerrors
+      try {
+        if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+          var origWakeLockRequest = navigator.wakeLock.request.bind(navigator.wakeLock);
+          navigator.wakeLock.request = function (type) {
+            return origWakeLockRequest(type).catch(function () {
+              return {
+                released: false,
+                type: type || 'screen',
+                release: function () { return Promise.resolve(); },
+                addEventListener: function () {},
+                removeEventListener: function () {}
+              };
+            });
+          };
+        }
+      } catch (e) {}
+
+      // Prevent EmulatorJS downloadFile() from revoking active external/prepared blob: ROM URLs mid-session
+      var createdLocalBlobUrls = new Set();
+      try {
+        var origRevoke = URL.revokeObjectURL.bind(URL);
+        var protectedBlobUrl = romUrl.indexOf('blob:') === 0 ? romUrl : null;
+        URL.revokeObjectURL = function (u) {
+          if (protectedBlobUrl && u === protectedBlobUrl) {
+            return;
+          }
+          if (createdLocalBlobUrls.has(u)) {
+            return;
+          }
+          return origRevoke(u);
+        };
+        window.addEventListener('pagehide', function () {
+          createdLocalBlobUrls.forEach(function (u) {
+            try { origRevoke(u); } catch (e) {}
+          });
+        });
+      } catch (e) {}
+
+      if (hideTouch) {
+        document.body.classList.add('hide-ejs-touch');
+      }
+
+      // If multithreaded PSP mode is requested without SharedArrayBuffer (e.g. cross-origin preview iframe),
+      // offer an isolated top-level window launch instead of EmulatorJS's generic site-owner error.
+      if (threads && typeof SharedArrayBuffer !== 'function') {
+        notifyParent({
+          type: 'WINEBOX_EJS_ERROR',
+          core: core,
+          code: 'NO_SAB',
+          message: 'PPSSPP requiere SharedArrayBuffer en una ventana aislada.'
+        });
+        var overlay = document.createElement('div');
+        overlay.className = 'wb-overlay';
+        var card = document.createElement('div');
+        card.className = 'wb-card';
+        var title = document.createElement('h2');
+        title.textContent = 'PPSSPP requiere aislamiento de memoria';
+        var desc = document.createElement('p');
+        desc.textContent = 'El navegador bloqueó SharedArrayBuffer dentro de este marco incrustado. Abre el emulador en una pestaña independiente para ejecutar juegos de PSP.';
+        var link = document.createElement('a');
+        link.className = 'wb-btn';
+        link.href = window.location.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Abrir PPSSPP en Pestaña Aislada';
+        card.appendChild(title);
+        card.appendChild(desc);
+        card.appendChild(link);
+        overlay.appendChild(card);
+        document.body.appendChild(overlay);
+        return;
+      }
+
+      var reportedError = false;
+      var hasStarted = false;
+      var lastActivityTs = Date.now();
+      var lastLoadingSnapshot = '';
+
+      function reportError(message) {
+        if (reportedError || hasStarted) return;
+        reportedError = true;
+        notifyParent({
+          type: 'WINEBOX_EJS_ERROR',
+          core: core,
+          message: message || 'Error iniciando núcleo EmulatorJS'
+        });
+      }
+
+      function reportStarted() {
+        hasStarted = true;
+        notifyParent({
+          type: 'WINEBOX_EJS_STARTED',
+          core: core
+        });
+      }
+
+      window.addEventListener('message', function (e) {
+        if (!e.data || typeof e.data !== 'object') return;
+        if (e.data.type === 'WINEBOX_TOGGLE_TOUCH') {
+          if (e.data.hideTouch) {
+            document.body.classList.add('hide-ejs-touch');
+          } else {
+            document.body.classList.remove('hide-ejs-touch');
+          }
+          return;
+        }
+        if (e.data.type === 'WINEBOX_INPUT') {
+          var ev = new KeyboardEvent(e.data.isDown ? 'keydown' : 'keyup', {
+            key: e.data.key,
+            code: e.data.code,
+            keyCode: e.data.keyCode,
+            which: e.data.keyCode,
+            bubbles: true,
+            cancelable: true
+          });
+          window.dispatchEvent(ev);
+          document.dispatchEvent(ev);
+          var canvas = document.querySelector('canvas');
+          if (canvas) canvas.dispatchEvent(ev);
+        }
+      });
+
+      // Observe EmulatorJS DOM for runtime / core download / game start errors in any language
+      var gameEl = document.getElementById('game');
+      if (gameEl && typeof MutationObserver === 'function') {
+        var obs = new MutationObserver(function () {
+          var errEl = gameEl.querySelector('.ejs_error_text, .ejs_error_screen');
+          if (errEl) {
+            reportError((errEl.textContent || '').trim());
+            return;
+          }
+          var loadEl = gameEl.querySelector('.ejs_loading_text');
+          var loadSnap = loadEl ? (loadEl.textContent || '').trim() : '';
+          if (loadSnap && loadSnap !== lastLoadingSnapshot) {
+            lastLoadingSnapshot = loadSnap;
+            lastActivityTs = Date.now();
+          }
+          var txt = gameEl.innerText || '';
+          if (
+            txt.indexOf('Error downloading core') !== -1 ||
+            txt.indexOf('Error al descargar el núcleo') !== -1 ||
+            txt.indexOf('Failed to start game') !== -1 ||
+            txt.indexOf('Error al iniciar') !== -1 ||
+            txt.indexOf('Network Error') !== -1 ||
+            txt.indexOf('Error de red') !== -1 ||
+            txt.indexOf('Error for site owner') !== -1 ||
+            txt.indexOf('Error del propietario') !== -1 ||
+            txt.indexOf('Outdated graphics driver') !== -1 ||
+            txt.indexOf('Controlador de gráficos') !== -1
+          ) {
+            reportError(txt.trim().slice(0, 240));
+          }
+        });
+        obs.observe(gameEl, { childList: true, subtree: true, characterData: true });
+      }
+
+      // Progress-aware watchdog: if EmulatorJS stalls completely without downloading/starting for 18s, notify parent
+      var watchdogTimer = setInterval(function () {
+        if (hasStarted || reportedError) {
+          clearInterval(watchdogTimer);
+          return;
+        }
+        var emu = window.EJS_emulator;
+        if (emu && emu.started) {
+          reportStarted();
+          clearInterval(watchdogTimer);
+          return;
+        }
+        if (emu && emu.failedToStart) {
+          var errEl = document.querySelector('.ejs_error_text, .ejs_error_screen');
+          reportError(errEl ? (errEl.textContent || '').trim() : 'EmulatorJS no pudo iniciar este núcleo.');
+          clearInterval(watchdogTimer);
+          return;
+        }
+        var idleMs = Date.now() - lastActivityTs;
+        var hasCanvas = !!document.querySelector('#game canvas');
+        if (!hasCanvas && idleMs > 18000) {
+          reportError('Tiempo de espera agotado iniciando EmulatorJS.');
+          clearInterval(watchdogTimer);
+        }
+      }, 1500);
+
+      function loadLocalRomFromIndexedDb(id) {
+        return new Promise(function (resolve, reject) {
+          try {
+            var req = indexedDB.open('winebox_local_roms_db', 1);
+            req.onupgradeneeded = function (event) {
+              var db = event.target.result;
+              if (!db.objectStoreNames.contains('rom_files')) {
+                db.createObjectStore('rom_files');
+              }
+            };
+            req.onsuccess = function (event) {
+              try {
+                var db = event.target.result;
+                var tx = db.transaction('rom_files', 'readonly');
+                var store = tx.objectStore('rom_files');
+                var getReq = store.get(id);
+                getReq.onsuccess = function () {
+                  var rec = getReq.result;
+                  if (rec) {
+                    var rawData = (rec && typeof rec === 'object' && !(rec instanceof Blob) && !(rec instanceof ArrayBuffer) && !ArrayBuffer.isView(rec))
+                      ? (rec.file || rec.arrayBuffer || rec)
+                      : rec;
+                    var blob = rawData instanceof Blob ? rawData : new Blob([rawData]);
+                    var bUrl = URL.createObjectURL(blob);
+                    createdLocalBlobUrls.add(bUrl);
+                    resolve({
+                      url: bUrl,
+                      fileName: (rec && rec.fileName) ? String(rec.fileName) : ''
+                    });
+                  } else {
+                    reject(new Error('ROM local no encontrada en IndexedDB.'));
+                  }
+                };
+                getReq.onerror = function () {
+                  reject(new Error('No se pudo leer la ROM local de IndexedDB.'));
+                };
+              } catch (err) {
+                reject(err);
+              }
+            };
+            req.onerror = function () {
+              reject(new Error('No se pudo abrir IndexedDB local.'));
+            };
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function installEmulatorHooks() {
+        var emu = window.EJS_emulator;
+        if (!emu) return;
+
+        // 1. Transparent proxy retry if direct HTTPS ROM fetch/CORS fails
+        if (typeof emu.downloadFile === 'function' && !emu.__wbPatchedDownload) {
+          emu.__wbPatchedDownload = true;
+          var origDownloadFile = emu.downloadFile.bind(emu);
+          emu.downloadFile = async function (filePath, progressCb, notWithPath, opts) {
+            var result = await origDownloadFile(filePath, progressCb, notWithPath, opts);
+            if (
+              result === -1 &&
+              notWithPath === true &&
+              typeof filePath === 'string' &&
+              /^https:\/\//i.test(filePath) &&
+              filePath.indexOf('/api/rom-proxy') === -1
+            ) {
+              var proxiedUrl = '/api/rom-proxy?url=' + encodeURIComponent(filePath);
+              lastActivityTs = Date.now();
+              result = await origDownloadFile(proxiedUrl, progressCb, true, opts);
+            }
+            return result;
+          };
+        }
+
+        // 2. Guard directory entries inside ZIP/7z (which crash FS.mkdir with EEXIST) and skip PSP kxploit '%' stubs
+        if (typeof emu.checkCompression === 'function' && !emu.__wbPatchedCompression) {
+          emu.__wbPatchedCompression = true;
+          var origCheckCompression = emu.checkCompression.bind(emu);
+          emu.checkCompression = function (data, msg, fileCbFunc) {
+            if (typeof fileCbFunc !== 'function') {
+              return origCheckCompression(data, msg, fileCbFunc);
+            }
+            var wrappedCb = function (fileName, fileData) {
+              lastActivityTs = Date.now();
+              if (typeof fileName === 'string') {
+                if (fileName.endsWith('/')) {
+                  return;
+                }
+                var lowerName = fileName.toLowerCase();
+                if (
+                  lowerName.indexOf('__macosx/') !== -1 ||
+                  lowerName.endsWith('.txt') ||
+                  lowerName.endsWith('.nfo') ||
+                  lowerName.endsWith('.diz')
+                ) {
+                  if (core === 'psp' || core === 'psx') return;
+                }
+                if (core === 'psp' && /(^|\/)[^/]*%\//i.test(fileName)) {
+                  return;
+                }
+                // Strip leading root folder inside single-root PSP homebrew zips so EmulatorJS picks clean filenames
+                if (core === 'psp' && fileName.indexOf('/') !== -1) {
+                  var basePsp = fileName.split('/').pop() || fileName;
+                  if (/\.(pbp|iso|cso|elf)$/i.test(basePsp)) {
+                    fileName = basePsp;
+                  }
+                }
+              }
+              return fileCbFunc(fileName, fileData);
+            };
+            return origCheckCompression(data, msg, wrappedCb);
+          };
+        }
+      }
+
+      function bootEmulatorJs(finalRomUrl, overrideName) {
+        window.EJS_player = '#game';
+        window.EJS_core = core;
+        window.EJS_gameName = overrideName || gameName;
+        window.EJS_gameUrl = finalRomUrl;
+        window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+        window.EJS_startOnLoaded = true;
+        window.EJS_backgroundColor = '#000000';
+        window.EJS_color = '#66c0f4';
+        window.EJS_ready = function () {
+          lastActivityTs = Date.now();
+          installEmulatorHooks();
+        };
+        window.EJS_onGameStart = function () {
+          reportStarted();
+        };
+
+        if (threads) {
+          window.EJS_threads = true;
+          window.EJS_defaultOptions = {
+            ppsspp_fast_memory: 'enabled',
+            ppsspp_internal_resolution: '480x272'
+          };
+        }
+
+        var loaderScript = document.createElement('script');
+        loaderScript.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+        loaderScript.onerror = function () {
+          reportError('No se pudo cargar loader.js de EmulatorJS.');
+        };
+        document.body.appendChild(loaderScript);
+      }
+
+      if (localGameId && (!romUrl || romUrl.indexOf('blob:') === 0 || window.opener)) {
+        loadLocalRomFromIndexedDb(localGameId)
+          .then(function (resolved) {
+            bootEmulatorJs(resolved.url, resolved.fileName || gameName);
+          })
+          .catch(function (err) {
+            if (romUrl) {
+              bootEmulatorJs(romUrl);
+            } else {
+              reportError(err && err.message ? err.message : 'Error cargando ROM local.');
+            }
+          });
+      } else {
+        bootEmulatorJs(romUrl);
+      }
+    })();
+  </script>
+</body>
+</html>

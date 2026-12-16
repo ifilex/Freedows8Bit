@@ -1,14 +1,843 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Aura - Tu Acompañante Terapéutico</title>
-    <script type="module" crossorigin src="/assets/index-jAaQKi6P.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Cy_VAyL1.css">
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aura · Red Neural Cognitiva y Apoyo Emocional</title>
+  <style>
+    :root {
+      --bg: #080b12;
+      --panel: rgba(15, 22, 36, 0.88);
+      --border: rgba(102, 192, 244, 0.22);
+      --accent: #66c0f4;
+      --aura: #c084fc;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 15%, #161d33 0%, #090d16 55%, #05070c 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    .layout {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      min-height: 100vh;
+      align-items: stretch;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 410px;
+      background: radial-gradient(circle at center, rgba(192, 132, 252, 0.08), transparent 68%);
+    }
+    canvas#neuralCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .canvas-overlay-top {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-tag {
+      background: rgba(8, 12, 20, 0.82);
+      border: 1px solid rgba(192, 132, 252, 0.38);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #e9d5ff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--aura);
+      box-shadow: 0 0 10px var(--aura);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.55; }
+    }
+    .stim-chip {
+      background: rgba(8, 12, 20, 0.85);
+      border: 1px solid rgba(102, 192, 244, 0.35);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .domain-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 14px 16px;
+      background: rgba(8, 11, 18, 0.85);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    @media (max-width: 600px) {
+      .domain-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    .dom-cell {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .dom-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: block;
+    }
+    .dom-val {
+      font-size: 16px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 2px;
+      display: block;
+    }
+    .side {
+      padding: 22px;
+      gap: 16px;
+    }
+    .aura-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .aura-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #a855f7, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 22px;
+      color: #080b12;
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
+      flex-shrink: 0;
+    }
+    .aura-header h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .aura-header p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .speech-box {
+      background: linear-gradient(145deg, rgba(168, 85, 247, 0.12), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 13.5px;
+      color: #f1f5f9;
+      line-height: 1.6;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .mood-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .mood-btn:hover, .mood-btn.active {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: var(--aura);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .breath-box {
+      background: rgba(8, 12, 20, 0.72);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .breath-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.38), rgba(56, 189, 248, 0.15));
+      border: 2px solid var(--emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      transition: transform 1s ease-in-out;
+      flex-shrink: 0;
+    }
+    .breath-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--emerald);
+      color: #06281e;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .breath-btn:hover { filter: brightness(1.08); }
+    button:focus-visible, button.kb-focus {
+      outline: 2px solid #66c0f4 !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 16px rgba(102, 192, 244, 0.45) !important;
+    }
+    .algo-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .disclaimer {
+      margin-top: auto;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- LEFT: INTERACTIVE NEURAL NETWORK CANVAS -->
+    <section class="card">
+      <div class="canvas-wrap">
+        <canvas id="neuralCanvas"></canvas>
+        <div class="canvas-overlay-top">
+          <div class="brand-tag">
+            <span class="pulse-dot"></span>
+            <span>RED NEURAL COGNITIVA · AURA v2</span>
+          </div>
+          <div class="stim-chip" id="stimBadge">Estimulación: 0% · 0 min</div>
+        </div>
+      </div>
 
+      <div class="domain-strip">
+        <div class="dom-cell">
+          <span class="dom-label" id="lblAtt">Atención</span>
+          <span class="dom-val" id="valAtt" style="color:#38bdf8">0/100</span>
+        </div>
+        <div class="dom-cell">
+          <span class="dom-label" id="lblImp">Impulsividad</span>
+          <span class="dom-val" id="valImp" style="color:#fbbf24">0/100</span>
+        </div>
+        <div class="dom-cell">
+          <span class="dom-label" id="lblPlan">Planificación</span>
+          <span class="dom-val" id="valPlan" style="color:#34d399">0/100</span>
+        </div>
+        <div class="dom-cell">
+          <span class="dom-label" id="lblEmo">Reg. Emocional</span>
+          <span class="dom-val" id="valEmo" style="color:#c084fc">0/100</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: AURA EMOTIONAL SUPPORT & CLOSURE -->
+    <aside class="card side">
+      <div class="aura-header">
+        <div class="aura-avatar">A</div>
+        <div style="flex:1; min-width:0;">
+          <h1 id="auraTitle">Hola, soy Aura</h1>
+          <p id="auraSubtitle">Acompañamiento terapéutico y cierre metacognitivo WineBOX</p>
+        </div>
+        <button type="button" id="openChatBtn" style="padding:8px 12px; border-radius:10px; border:1px solid rgba(192,132,252,0.45); background:rgba(168,85,247,0.22); color:#f3e8ff; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">Chat IA</button>
+      </div>
+
+      <div class="speech-box" id="auraSpeech">
+        Cargando tu lectura neuronal...
+      </div>
+
+      <div>
+        <div class="section-title" id="moodSectionTitle">¿Cómo te sientes en este momento?</div>
+        <div class="mood-grid">
+          <button type="button" class="mood-btn" id="moodAnxious" data-mood="anxious">Ansioso o acelerado</button>
+          <button type="button" class="mood-btn" id="moodFrustrated" data-mood="frustrated">Frustrado en un juego</button>
+          <button type="button" class="mood-btn" id="moodTired" data-mood="tired">Cansado o saturado</button>
+          <button type="button" class="mood-btn" id="moodCalm" data-mood="calm">Tranquilo y motivado</button>
+        </div>
+      </div>
+
+      <div class="breath-box">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="breath-circle" id="breathCircle">4-4-4-4</div>
+          <div>
+            <div style="font-size:13px; font-weight:700; color:#fff;" id="breathPhase">Respiración Cuadrada</div>
+            <div style="font-size:11px; color:var(--muted);" id="breathHint">Regula la amígdala en 4 ciclos</div>
+          </div>
+        </div>
+        <button type="button" class="breath-btn" id="breathToggle">Iniciar</button>
+      </div>
+
+      <div class="algo-card" id="algoSummaryCard">
+        Sin evaluación cerrada aún. Juega 3 títulos y 5 minutos para activar tu mapa completo.
+      </div>
+
+      <div class="disclaimer" id="disclaimerText">
+        WineBOX Aura analiza localmente tus tiempos y elecciones en este dispositivo. Brinda acompañamiento emocional; no sustituye evaluación clínica profesional.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      function safeParse(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      const profile = safeParse('winebox_deck_profile_v2', {});
+      let playerName = (profile.nickname || 'Jugador').trim();
+      if (!playerName || playerName.toLowerCase() === 'ifilex') playerName = 'Jugador';
+
+      const evals = safeParse('winebox_neuro_evaluations', []);
+      const latestEval = Array.isArray(evals) && evals.length > 0 ? evals[0] : null;
+      const usage = safeParse('winebox_neuro_usage', []);
+      const life = safeParse('winebox_lifetime_stats', { totalSeconds: 0, sessions: 0, games: {} });
+      const stats = safeParse('winebox_user_stats_v1', {});
+
+      const windowSec = Array.isArray(usage)
+        ? usage.reduce((acc, e) => acc + (Number(e.duration) || 0), 0)
+        : 0;
+      const totalSec = Math.max(Number(life.totalSeconds) || 0, windowSec, (Number(stats.minutosTotales) || 0) * 60);
+      const totalMin = Math.floor(totalSec / 60);
+      const uniqueGames = Math.max(
+        Object.keys(life.games || {}).length,
+        Array.isArray(usage) ? new Set(usage.map(u => u.name)).size : 0
+      );
+
+      let att = 0, imp = 0, plan = 0, emo = 0, stim = 0;
+      if (latestEval && latestEval.perfil) {
+        att = Math.round(latestEval.perfil.atencion || 0);
+        imp = Math.round(latestEval.perfil.impulsividad || 0);
+        plan = Math.round(latestEval.perfil.planificacion || 0);
+        emo = Math.round(latestEval.perfil.emocional || 0);
+        stim = Math.round(latestEval.perfil.nivelEstimulacion || 0);
+      } else if (stats && stats.puntajesDominios) {
+        att = Math.round(stats.puntajesDominios.atencion_sostenida || 0);
+        imp = Math.round(stats.puntajesDominios.control_impulsos || 0);
+        plan = Math.round(stats.puntajesDominios.planificacion_ejecutiva || 0);
+        emo = Math.round(stats.puntajesDominios.regulacion_emocional || 0);
+        const avg = Math.round((att + plan + emo) / 3);
+        stim = totalSec > 0 ? Math.min(100, Math.max(avg, Math.round((totalMin / 30) * 45 + (uniqueGames / 5) * 35))) : 0;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const rawLang = (params.get('lang') || localStorage.getItem('winebox_lang') || 'es').toLowerCase().split('-')[0];
+      const lang = ['es', 'en', 'fr', 'it', 'de', 'pt'].includes(rawLang) ? rawLang : 'es';
+      document.documentElement.lang = lang;
+
+      const I18N = {
+        es: {
+          att: 'Atención', imp: 'Impulsividad', plan: 'Planificación', emo: 'Reg. Emocional',
+          sub: 'Acompañante terapéutico y cierre metacognitivo WineBOX',
+          chatBtn: 'Abrir Chat', moodTitle: '¿Cómo te sientes en este momento?',
+          mAnxious: 'Ansioso o acelerado', mFrustrated: 'Frustrado en un juego', mTired: 'Cansado o saturado', mCalm: 'Tranquilo y motivado',
+          breathTitle: 'Respiración Cuadrada', breathHint: 'Regula la amígdala en 4 ciclos', start: 'Iniciar', pause: 'Pausar',
+          phases: ['Inhala suave', 'Sostén el aire', 'Exhala lento', 'Pausa serena'],
+          stim: 'Estimulación', games: 'juegos',
+          hello: name => 'Hola ' + name + ', soy Aura',
+          emptySpeech: name => 'Bienvenido, ' + name + '. Tu red neural comienza en reposo (0%) esperando tus primeras partidas reales ("menos estímulos visuales, más pensamiento propio"). Elige cualquier juego calmo cuando te sientas listo.',
+          progressSpeech: (name, m, u, s) => 'Vas muy bien, ' + name + '. Sumas ' + m + ' min en ' + u + ' título(s), llevando tu estimulación real al ' + s + '%. Al cierre pregúntate: ¿qué notaste hoy y qué estrategia te ayudó?',
+          evalSpeech: (name, pat, s) => 'Qué buen proceso, ' + name + '. Tu evaluación muestra el patrón "' + pat + '" con ' + s + '% de estimulación. Cada pausa consciente fortalece tu equilibrio emocional.',
+          algoPending: (m, u) => 'Período actual: ' + m + '/5 min y ' + u + '/3 juegos distintos para activar el estudio completo.',
+          disclaimer: 'WineBOX Aura procesa localmente tus datos en este navegador. Brinda apoyo emocional psicoeducativo; no sustituye atención clínica de urgencia.'
+        },
+        en: {
+          att: 'Attention', imp: 'Impulsivity', plan: 'Planning', emo: 'Emotional Reg.',
+          sub: 'WineBOX therapeutic companion & metacognitive closure',
+          chatBtn: 'Open Chat', moodTitle: 'How do you feel right now?',
+          mAnxious: 'Anxious or rushed', mFrustrated: 'Frustrated on a level', mTired: 'Tired or overloaded', mCalm: 'Calm & motivated',
+          breathTitle: '4-4-4-4 Box Breathing', breathHint: 'Settle the amygdala in 4 cycles', start: 'Start', pause: 'Pause',
+          phases: ['Inhale gently', 'Hold breath', 'Exhale slowly', 'Calm pause'],
+          stim: 'Stimulation', games: 'games',
+          hello: name => 'Hi ' + name + ", I'm Aura",
+          emptySpeech: name => 'Welcome, ' + name + '. Your neural network starts gently at 0% waiting for real sessions ("less visual noise, more independent thought"). Begin at your own rhythm.',
+          progressSpeech: (name, m, u, s) => 'Doing great, ' + name + '! You logged ' + m + ' min across ' + u + ' title(s) (' + s + '% stimulation). Ask yourself: what strategy helped you stay steady today?',
+          evalSpeech: (name, pat, s) => 'Wonderful consistency, ' + name + '. Your evaluation reflects "' + pat + '" at ' + s + '% stimulation.',
+          algoPending: (m, u) => 'Current period: ' + m + '/5 min and ' + u + '/3 distinct games to unlock full analysis.',
+          disclaimer: 'WineBOX Aura processes your session metrics locally in this browser. Provides emotional support and does not replace professional care.'
+        },
+        fr: {
+          att: 'Attention', imp: 'Impulsivité', plan: 'Planification', emo: 'Rég. Émotionnelle',
+          sub: 'Accompagnante thérapeutique & clôture WineBOX',
+          chatBtn: 'Ouvrir Chat', moodTitle: 'Comment vous sentez-vous ?',
+          mAnxious: 'Anxieux ou agité', mFrustrated: 'Frustré par un jeu', mTired: 'Fatigué ou saturé', mCalm: 'Calme et motivé',
+          breathTitle: 'Respiration Carrée', breathHint: 'Apaise l’amygdale en 4 cycles', start: 'Démarrer', pause: 'Pause',
+          phases: ['Inspirez doux', 'Retenez', 'Expirez lent', 'Pause calme'],
+          stim: 'Stimulation', games: 'jeux',
+          hello: name => 'Bonjour ' + name + ', je suis Aura',
+          emptySpeech: name => 'Bienvenue, ' + name + '. Votre réseau démarre à 0% (« moins de bruit visuel, plus de pensée propre »). Jouez à votre rythme.',
+          progressSpeech: (name, m, u, s) => 'Très bien, ' + name + ' ! ' + m + ' min sur ' + u + ' jeu(x) (' + s + '% de stimulation). Quelle stratégie vous a aidé aujourd’hui ?',
+          evalSpeech: (name, pat, s) => 'Beau parcours, ' + name + '. Profil « ' + pat + ' » avec ' + s + '% de stimulation.',
+          algoPending: (m, u) => 'Période : ' + m + '/5 min et ' + u + '/3 jeux différents pour le bilan complet.',
+          disclaimer: 'WineBOX Aura traite vos données localement. Offre un soutien émotionnel sans remplacer un avis médical.'
+        },
+        it: {
+          att: 'Attenzione', imp: 'Impulsività', plan: 'Pianificazione', emo: 'Reg. Emotiva',
+          sub: 'Compagna terapeutica & chiusura WineBOX',
+          chatBtn: 'Apri Chat', moodTitle: 'Come ti senti adesso?',
+          mAnxious: 'Ansioso o agitato', mFrustrated: 'Frustrato nel gioco', mTired: 'Stanco o carico', mCalm: 'Calmo e motivato',
+          breathTitle: 'Respirazione Quadrata', breathHint: 'Calma l’amigdala in 4 cicli', start: 'Avvia', pause: 'Pausa',
+          phases: ['Inspira piano', 'Trattieni', 'Espira lento', 'Pausa calma'],
+          stim: 'Stimolazione', games: 'giochi',
+          hello: name => 'Ciao ' + name + ', sono Aura',
+          emptySpeech: name => 'Benvenuto, ' + name + '. La rete parte dallo 0% (« meno stimoli visivi, più pensiero proprio »). Scegli con calma.',
+          progressSpeech: (name, m, u, s) => 'Ottimo ritmo, ' + name + '! Hai ' + m + ' min su ' + u + ' gioco/chi (' + s + '% stimolazione). Quale strategia ti ha aiutato oggi?',
+          evalSpeech: (name, pat, s) => 'Ottimo percorso, ' + name + '. Profilo "' + pat + '" al ' + s + '% di stimolazione.',
+          algoPending: (m, u) => 'Periodo attuale: ' + m + '/5 min e ' + u + '/3 giochi diversi per lo studio completo.',
+          disclaimer: 'WineBOX Aura elabora i dati localmente nel browser. Offre supporto emotivo e non sostituisce cure mediche.'
+        },
+        de: {
+          att: 'Aufmerksamkeit', imp: 'Impulsivität', plan: 'Planung', emo: 'Emotionale Reg.',
+          sub: 'Therapeutische Begleitung & WineBOX-Abschluss',
+          chatBtn: 'Chat öffnen', moodTitle: 'Wie fühlst du dich gerade?',
+          mAnxious: 'Unruhig / gestresst', mFrustrated: 'Frustriert im Spiel', mTired: 'Müde / erschöpft', mCalm: 'Ruhig & motiviert',
+          breathTitle: 'Box-Atmung 4-4-4-4', breathHint: 'Beruhigt die Amygdala in 4 Zyklen', start: 'Starten', pause: 'Pause',
+          phases: ['Sanft einatmen', 'Halten', 'Langsam ausatmen', 'Ruhige Pause'],
+          stim: 'Stimulation', games: 'Spiele',
+          hello: name => 'Hallo ' + name + ', ich bin Aura',
+          emptySpeech: name => 'Willkommen, ' + name + '. Dein Netz startet bei 0% („weniger visuelle Reize, mehr eigenes Denken“). Spiel ganz in deinem Tempo.',
+          progressSpeech: (name, m, u, s) => 'Sehr gut, ' + name + '! ' + m + ' Min. in ' + u + ' Spiel(en) (' + s + '% Stimulation). Welche Strategie hat dir heute geholfen?',
+          evalSpeech: (name, pat, s) => 'Starke Konstanz, ' + name + '. Dein Profil zeigt „' + pat + '“ bei ' + s + '% Stimulation.',
+          algoPending: (m, u) => 'Zeitraum: ' + m + '/5 Min. und ' + u + '/3 verschiedene Spiele für die volle Auswertung.',
+          disclaimer: 'WineBOX Aura verarbeitet Daten lokal im Browser. Bietet emotionale Begleitung ohne ärztliche Versorgung zu ersetzen.'
+        },
+        pt: {
+          att: 'Atenção', imp: 'Impulsividade', plan: 'Planejamento', emo: 'Reg. Emocional',
+          sub: 'Acompanhante terapêutica & fechamento WineBOX',
+          chatBtn: 'Abrir Chat', moodTitle: 'Como você se sente agora?',
+          mAnxious: 'Ansioso ou acelerado', mFrustrated: 'Frustrado em um jogo', mTired: 'Cansado ou saturado', mCalm: 'Calmo e motivado',
+          breathTitle: 'Respiração Quadrada', breathHint: 'Acalma a amígdala em 4 ciclos', start: 'Iniciar', pause: 'Pausar',
+          phases: ['Inspire suave', 'Segure o ar', 'Expire lento', 'Pausa serena'],
+          stim: 'Estimulação', games: 'jogos',
+          hello: name => 'Olá ' + name + ', sou a Aura',
+          emptySpeech: name => 'Bem-vindo, ' + name + '. Sua rede começa em 0% (“menos estímulos visuais, mais pensamento próprio”). Jogue no seu ritmo.',
+          progressSpeech: (name, m, u, s) => 'Muito bem, ' + name + '! Você soma ' + m + ' min em ' + u + ' jogo(s) (' + s + '% de estimulação). Que estratégia mais ajudou hoje?',
+          evalSpeech: (name, pat, s) => 'Ótimo caminho, ' + name + '. Seu perfil mostra "' + pat + '" com ' + s + '% de estimulação.',
+          algoPending: (m, u) => 'Período atual: ' + m + '/5 min e ' + u + '/3 jogos diferentes para liberar o estudo completo.',
+          disclaimer: 'WineBOX Aura processa tudo localmente no navegador. Oferece apoio emocional e não substitui atendimento clínico.'
+        }
+      };
+      const L = I18N[lang] || I18N.es;
+
+      document.getElementById('lblAtt').textContent = L.att;
+      document.getElementById('lblImp').textContent = L.imp;
+      document.getElementById('lblPlan').textContent = L.plan;
+      document.getElementById('lblEmo').textContent = L.emo;
+      document.getElementById('auraSubtitle').textContent = L.sub;
+      document.getElementById('openChatBtn').textContent = L.chatBtn;
+      document.getElementById('moodSectionTitle').textContent = L.moodTitle;
+      document.getElementById('moodAnxious').textContent = L.mAnxious;
+      document.getElementById('moodFrustrated').textContent = L.mFrustrated;
+      document.getElementById('moodTired').textContent = L.mTired;
+      document.getElementById('moodCalm').textContent = L.mCalm;
+      document.getElementById('breathPhase').textContent = L.breathTitle;
+      document.getElementById('breathHint').textContent = L.breathHint;
+      document.getElementById('breathToggle').textContent = L.start;
+      document.getElementById('disclaimerText').textContent = L.disclaimer;
+
+      document.getElementById('openChatBtn').addEventListener('click', () => {
+        try { window.parent && window.parent.postMessage({ type: 'winebox:open-aura-chat' }, '*'); } catch {}
+      });
+
+      document.getElementById('valAtt').textContent = att + '/100';
+      document.getElementById('valImp').textContent = imp + '/100';
+      document.getElementById('valPlan').textContent = plan + '/100';
+      document.getElementById('valEmo').textContent = emo + '/100';
+      document.getElementById('stimBadge').textContent = L.stim + ': ' + stim + '% · ' + totalMin + ' min (' + uniqueGames + ' ' + L.games + ')';
+      document.getElementById('auraTitle').textContent = L.hello(playerName);
+
+      const speechEl = document.getElementById('auraSpeech');
+      const algoEl = document.getElementById('algoSummaryCard');
+
+      if (latestEval && latestEval.perfil) {
+        speechEl.textContent = L.evalSpeech(playerName, latestEval.perfil.patron, stim);
+        const rec = latestEval.recomendaciones && latestEval.recomendaciones[0];
+        algoEl.innerHTML =
+          '<strong>WineBOX:</strong> ' + latestEval.perfil.patron +
+          (rec ? '<br><span style="color:#c084fc">→</span> ' + rec.nombre + ' (' + rec.tiempo + ') — ' + rec.ejercicios : '');
+      } else if (totalSec > 0) {
+        speechEl.textContent = L.progressSpeech(playerName, totalMin, uniqueGames, stim);
+        algoEl.textContent = L.algoPending(Math.floor(windowSec / 60), uniqueGames);
+      } else {
+        speechEl.textContent = L.emptySpeech(playerName);
+        algoEl.textContent = L.algoPending(0, 0);
+      }
+
+      const MOOD_TEXTS_BY_LANG = {
+        es: {
+          anxious: 'Te escucho, ' + playerName + '. Bajar el ruido visual calma la amígdala (Sweller). Inicia la respiración 4-4-4-4 abajo o abre el Chat Terapéutico para charlar sin apuros.',
+          frustrated: 'La frustración significa que tu corteza prefrontal está entrenando tolerancia. Aplica la regla de los 3 segundos, suelta los hombros 30 segundos o cambia a un título tranquilo.',
+          tired: 'Respetar la fatiga mental es clave en neurorehabilitación (' + totalMin + ' min hoy). Toma agua, descansa la vista y seguimos mañana con energía limpia.',
+          calm: 'Qué buen estado para entrenar, ' + playerName + '. Aprovecha esa serenidad durante 15 minutos y al terminar hagamos juntos tu cierre metacognitivo.'
+        },
+        en: {
+          anxious: 'I hear you, ' + playerName + '. Reducing visual noise calms amygdala hyperarousal. Start 4-4-4-4 breathing below or open Therapeutic Chat whenever you wish.',
+          frustrated: 'Frustration shows your prefrontal cortex is adapting. Use the 3-second rule, pause 30s, or switch gently to a predictable game.',
+          tired: 'Honoring cognitive fatigue is healthy self-care (' + totalMin + ' min logged). Hydrate, rest your eyes, and return tomorrow refreshed.',
+          calm: 'A wonderful state for calm focus, ' + playerName + '. Enjoy a 15-minute session and close mindfully afterward.'
+        },
+        fr: {
+          anxious: 'Je vous écoute, ' + playerName + '. Réduire le bruit visuel apaise l’amygdale. Lancez la respiration 4-4-4-4 ci-dessous ou ouvrez le Chat.',
+          frustrated: 'La frustration est normale. Appliquez la règle des 3 secondes et relâchez la pression 30 secondes.',
+          tired: 'Respecter votre fatigue mentale est essentiel (' + totalMin + ' min aujourd’hui). Reposez vos yeux.',
+          calm: 'Bel équilibre, ' + playerName + '. Profitez d’une séance sereine de 15 minutes.'
+        },
+        it: {
+          anxious: 'Ti ascolto, ' + playerName + '. Ridurre gli stimoli visivi calma l’amigdala. Avvia la respirazione 4-4-4-4 o apri la Chat.',
+          frustrated: 'La frustrazione è normale. Usa la regola dei 3 secondi e fai una micro-pausa di 30 secondi.',
+          tired: 'Ascoltare la stanchezza mentale è importante (' + totalMin + ' min oggi). Riposa gli occhi.',
+          calm: 'Ottimo stato di calma, ' + playerName + '. Goditi 15 minuti tranquilli e poi fai la chiusura metacognitiva.'
+        },
+        de: {
+          anxious: 'Ich höre dir zu, ' + playerName + '. Weniger Reize beruhigen die Amygdala. Starte die 4-4-4-4-Atmung unten oder öffne den Chat.',
+          frustrated: 'Frustration zeigt Anpassung. Nutze die 3-Sekunden-Regel und atme 30 Sekunden tief durch.',
+          tired: 'Geistige Müdigkeit ernst zu nehmen schützt dich (' + totalMin + ' Min. heute). Gönn dir Pause.',
+          calm: 'Ein wunderbarer Zustand, ' + playerName + '. Genieße 15 ruhige Minuten.'
+        },
+        pt: {
+          anxious: 'Ouço você, ' + playerName + '. Menos ruído visual acalma a amígdala. Inicie a respiração 4-4-4-4 abaixo ou abra o Chat.',
+          frustrated: 'A frustração faz parte do treino executivo. Aplique a regra dos 3 segundos e pause por 30 segundos.',
+          tired: 'Respeitar a fadiga mental é autocuidado (' + totalMin + ' min hoje). Descanse a vista.',
+          calm: 'Que ótimo estado, ' + playerName + '. Aproveite 15 minutos tranquilos sem pressa.'
+        }
+      };
+      const MOOD_TEXTS = MOOD_TEXTS_BY_LANG[lang] || MOOD_TEXTS_BY_LANG.es;
+
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const mood = btn.getAttribute('data-mood');
+          speechEl.textContent = MOOD_TEXTS[mood] || speechEl.textContent;
+          pulseNetworkBurst();
+        });
+      });
+
+      // 4-4-4-4 Breathing Guide
+      const circle = document.getElementById('breathCircle');
+      const phaseText = document.getElementById('breathPhase');
+      const breathBtn = document.getElementById('breathToggle');
+      let breathInterval = null;
+      let stepIdx = 0;
+      let secLeft = 4;
+      const PHASES = [
+        { label: L.phases[0], scale: 1.25 },
+        { label: L.phases[1], scale: 1.25 },
+        { label: L.phases[2], scale: 0.88 },
+        { label: L.phases[3], scale: 0.88 }
+      ];
+
+      breathBtn.addEventListener('click', () => {
+        if (breathInterval) {
+          clearInterval(breathInterval);
+          breathInterval = null;
+          breathBtn.textContent = L.start;
+          phaseText.textContent = L.breathTitle;
+          circle.textContent = '4-4-4-4';
+          circle.style.transform = 'scale(1)';
+          return;
+        }
+        stepIdx = 0;
+        secLeft = 4;
+        breathBtn.textContent = L.pause;
+        const tick = () => {
+          const p = PHASES[stepIdx];
+          phaseText.textContent = p.label;
+          circle.textContent = secLeft + 's';
+          circle.style.transform = 'scale(' + p.scale + ')';
+          secLeft -= 1;
+          if (secLeft < 1) {
+            secLeft = 4;
+            stepIdx = (stepIdx + 1) % PHASES.length;
+          }
+        };
+        tick();
+        breathInterval = setInterval(tick, 1000);
+      });
+
+      // Interactive Neural Canvas
+      const canvas = document.getElementById('neuralCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0, height = 0;
+      let burst = 0;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        width = rect.width;
+        height = rect.height;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const hubs = [
+        { name: L.att, x: 0.25, y: 0.30, color: '#38bdf8', weight: Math.max(0.25, att / 100) },
+        { name: L.imp, x: 0.75, y: 0.30, color: '#fbbf24', weight: Math.max(0.25, imp / 100) },
+        { name: L.plan, x: 0.26, y: 0.72, color: '#34d399', weight: Math.max(0.25, plan / 100) },
+        { name: L.emo, x: 0.74, y: 0.72, color: '#c084fc', weight: Math.max(0.25, emo / 100) },
+      ];
+
+      const particles = Array.from({ length: 26 }, (_, i) => ({
+        angle: (Math.PI * 2 * i) / 26,
+        radius: 75 + (i % 4) * 32,
+        speed: 0.004 + (i % 3) * 0.002,
+        hubIdx: i % 4,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const pulses = [];
+      function pulseNetworkBurst() {
+        burst = 1;
+        for (let i = 0; i < 4; i++) {
+          pulses.push({ fromHub: i, progress: 0, speed: 0.018 + Math.random() * 0.01 });
+        }
+      }
+      canvas.addEventListener('click', pulseNetworkBurst);
+
+      let frame = 0;
+      function draw() {
+        frame += 1;
+        burst *= 0.96;
+        ctx.clearRect(0, 0, width, height);
+
+        const cx = width / 2;
+        const cy = height / 2;
+
+        // Ambient ring
+        const energy = 0.2 + (stim / 100) * 0.8 + burst * 0.3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(width, height) * 0.36, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(192, 132, 252, ' + (0.08 + burst * 0.15) + ')';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Draw synaptic links center <-> hubs & hub <-> hub
+        hubs.forEach((h, idx) => {
+          const hx = h.x * width + Math.sin(frame * 0.015 + idx) * 6;
+          const hy = h.y * height + Math.cos(frame * 0.013 + idx) * 6;
+          h._px = hx;
+          h._py = hy;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(hx, hy);
+          ctx.strokeStyle = h.color + '44';
+          ctx.lineWidth = 1.5 + h.weight * 2.5;
+          ctx.stroke();
+
+          const next = hubs[(idx + 1) % hubs.length];
+          const nx = next.x * width + Math.sin(frame * 0.015 + ((idx + 1) % 4)) * 6;
+          const ny = next.y * height + Math.cos(frame * 0.013 + ((idx + 1) % 4)) * 6;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(nx, ny);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        // Satellite neurons
+        particles.forEach((p, idx) => {
+          p.angle += p.speed * (0.7 + energy * 0.6);
+          const h = hubs[p.hubIdx];
+          const px = h._px + Math.cos(p.angle) * (p.radius * 0.45);
+          const py = h._py + Math.sin(p.angle) * (p.radius * 0.45);
+
+          ctx.beginPath();
+          ctx.moveTo(h._px, h._py);
+          ctx.lineTo(px, py);
+          ctx.strokeStyle = h.color + '26';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(px, py, 2.5 + Math.sin(frame * 0.05 + p.phase) * 0.8, 0, Math.PI * 2);
+          ctx.fillStyle = idx % 2 === 0 ? h.color : '#e2e8f0';
+          ctx.fill();
+        });
+
+        // Traveling synaptic impulses
+        if (frame % Math.max(18, Math.round(55 - stim * 0.35)) === 0) {
+          pulses.push({ fromHub: Math.floor(Math.random() * 4), progress: 0, speed: 0.016 });
+        }
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const pl = pulses[i];
+          pl.progress += pl.speed;
+          if (pl.progress >= 1) {
+            pulses.splice(i, 1);
+            continue;
+          }
+          const h = hubs[pl.fromHub];
+          const px = h._px + (cx - h._px) * pl.progress;
+          const py = h._py + (cy - h._py) * pl.progress;
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = h.color;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        // Hub nodes
+        hubs.forEach(h => {
+          const r = 16 + h.weight * 14 + burst * 4;
+          const grad = ctx.createRadialGradient(h._px, h._py, 2, h._px, h._py, r * 1.8);
+          grad.addColorStop(0, h.color + 'aa');
+          grad.addColorStop(1, 'transparent');
+          ctx.beginPath();
+          ctx.arc(h._px, h._py, r * 1.8, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(h._px, h._py, r * 0.55, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = h.color;
+          ctx.lineWidth = 2.5;
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '700 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(h.name, h._px, h._py + r * 0.55 + 16);
+        });
+
+        // Central Aura Nucleus
+        const coreRadius = 24 + Math.sin(frame * 0.04) * 3 + burst * 6;
+        const cGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, coreRadius * 2.2);
+        cGrad.addColorStop(0, 'rgba(192, 132, 252, 0.95)');
+        cGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.35)');
+        cGrad.addColorStop(1, 'transparent');
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreRadius * 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = cGrad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreRadius * 0.72, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e1b4b';
+        ctx.strokeStyle = '#e9d5ff';
+        ctx.lineWidth = 2.5;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('AURA', cx, cy);
+        ctx.textBaseline = 'alphabetic';
+
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+
+      // Keyboard navigation across Aura neural buttons + Escape back to parent app
+      const navButtons = Array.from(document.querySelectorAll('button'));
+      let navIdx = -1;
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'b' || e.key === 'B') {
+          e.preventDefault();
+          try { window.parent && window.parent.postMessage({ type: 'winebox:close-aura-modal' }, '*'); } catch {}
+          return;
+        }
+        if (['ArrowDown', 'ArrowRight', 's', 'S', 'd', 'D'].includes(e.key)) {
+          e.preventDefault();
+          navIdx = (navIdx + 1) % navButtons.length;
+          navButtons[navIdx].focus();
+        } else if (['ArrowUp', 'ArrowLeft', 'w', 'W', 'a', 'A'].includes(e.key)) {
+          e.preventDefault();
+          navIdx = (navIdx - 1 + navButtons.length) % navButtons.length;
+          navButtons[navIdx].focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
