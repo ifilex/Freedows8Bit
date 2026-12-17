@@ -400,13 +400,15 @@
         var emu = window.EJS_emulator;
         if (!emu) return;
 
-        // 1. Transparent proxy retry if direct HTTPS ROM fetch/CORS fails
+        // 1. Transparent proxy retry if direct HTTPS ROM fetch/CORS fails (enabled only when Node backend sets proxy=1)
         if (typeof emu.downloadFile === 'function' && !emu.__wbPatchedDownload) {
           emu.__wbPatchedDownload = true;
           var origDownloadFile = emu.downloadFile.bind(emu);
+          var hasNodeRomProxy = params.get('proxy') === '1';
           emu.downloadFile = async function (filePath, progressCb, notWithPath, opts) {
             var result = await origDownloadFile(filePath, progressCb, notWithPath, opts);
             if (
+              hasNodeRomProxy &&
               result === -1 &&
               notWithPath === true &&
               typeof filePath === 'string' &&
