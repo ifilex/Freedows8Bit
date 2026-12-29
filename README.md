@@ -241,7 +241,7 @@ This project is maintained with ❤️ by an interdisciplinary team of developer
   <em>WineBOX: More than an emulator. A window to a more focused mind.</em><br>
   <strong>Website:</strong> <a href="http://www.winebox.cloud">www.winebox.cloud</a> •
   <strong>Whitepaper:</strong> <a href="http://winebox.cloud/WineBOX%20whitepaper%201.2.en.pdf">Cognitive Optimization Through Reduced Visual Fidelity</a> •
-  <strong>Contact:</strong> <a href="mailto:ifflex@gmail.com">ifflex@gmail.com</a>
+  <strong>Contact:</strong> <a href="mailto:mrwad300@gmail.com">mrwad300@gmail.com</a>
 </p>
 
 <p align="center">
