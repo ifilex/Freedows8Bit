@@ -152,7 +152,6 @@ WineBOX is a Russian doll of open-source ingenuity. Here's how the magic works:
 
 The Software Stack (With Credit Where It's Due!)
 
-text
 Your Android Device
 ├── 📦 **Termux / Native APK** (GPLv3) - The Linux playground on Android.
 ├── 🐚 **PRoot** (GPLv3) - Creates a virtual Linux filesystem.
