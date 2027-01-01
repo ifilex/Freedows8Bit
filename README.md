@@ -98,7 +98,7 @@ Tired of complex setups? Get the full power in one tap. This is the streamlined 
 - **Steam Deck UI Emulation:** Full social, store, and library experience—without Steam's code.
 
 ⬇️ **Download & Install (It's Easy)**
-1. Download the APK from the latest Release: **[WineBOX 1.31.12](https://github.com/ifilex/Freedows8Bit/releases/tag/1.31.12)**
+1. Download the APK from the latest Release: **[WineBOX 1.31.13](https://github.com/ifilex/Freedows8Bit/releases/tag/1.31.13)**
 2. On your Android device, open the downloaded file and allow installation from "Unknown Sources" if prompted.
 3. Launch the app and step into the cognitive desktop.
 
