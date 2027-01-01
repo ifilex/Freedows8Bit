@@ -17,7 +17,7 @@ From a quirky Android emulator to a groundbreaking cognitive tool. Discover the 
 <p align="center">
   <strong>✨ Choose Your Adventure ✨</strong><br>
   <a href="#-try-it-now-web-demo"><strong>🚀 Try it NOW (Web Demo)</strong></a> •
-  <a href="https://github.com/ifilex/Freedows8Bit/releases/tag/1.31.12"><strong>📱 The APK (Android Super-App)</strong></a> •
+  <a href="https://github.com/ifilex/Freedows8Bit/releases/tag/1.31.13"><strong>📱 The APK (Android Super-App)</strong></a> •
   <a href="#-the-legacy-system-full-android-experience"><strong>⏳ The Legacy System (Full Experience)</strong></a>
 </p>
 
